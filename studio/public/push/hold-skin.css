@@ -1,0 +1,175 @@
+/* 留存 · 长图工作台（iframe 嵌入态）：把嵌入的推产品工作台换成 Google / Material 浅色质感。
+   只作用于嵌入态（html.__embed-push），推产品本体的界面不受影响；
+   功能、布局结构、画布内容都不改，只做颜色 / 边界 / 间距层面的适配。
+   颜色一律走皮肤变量（--bg / --card / --line / --ink / --accent …），
+   几何走 --m-* 令牌，不写死色值。 */
+
+html.__embed-push {
+  /* 推产品工具条里写死的品牌色，替换为皮肤强调色 */
+  --brand: var(--accent);
+  --soft: var(--accent-soft);
+}
+
+html.__embed-push body,
+html[data-street="1"].__embed-push body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--m-font);
+}
+
+/* 嵌入后平台顶栏已经被隐藏，工具条和左右侧栏不再需要给 60px 顶栏让位 */
+html.__embed-push .push-toolbar {
+  top: var(--m-space-3);
+  background: var(--card);
+  border-color: var(--line-2);
+  border-radius: var(--m-radius);
+  box-shadow: var(--m-shadow-1);
+}
+
+html.__embed-push .push-wrap {
+  padding: var(--m-space-3) var(--m-space-5) var(--m-space-6);
+}
+
+html.__embed-push .push-left,
+html.__embed-push .push-dock {
+  top: calc(var(--push-tb, 48px) + 24px);
+  height: calc(100vh - (var(--push-tb, 48px) + 36px));
+  max-height: calc(100vh - (var(--push-tb, 48px) + 36px));
+  background: var(--card);
+  border-color: var(--line-2);
+  border-radius: var(--m-radius);
+  box-shadow: var(--m-shadow-1);
+}
+
+html.__embed-push .push-left-tabs button.is-on {
+  color: var(--accent-fg);
+  border-color: var(--accent);
+}
+
+html.__embed-push .push-stage {
+  background: var(--bg-deep);
+  border-color: var(--line-2);
+  border-radius: var(--m-radius);
+}
+
+/* 首页：去掉推产品的冷色光晕，换成干净的页面底 */
+html.__embed-push .push-home {
+  background: var(--bg);
+}
+
+html.__embed-push .ph-title b {
+  color: var(--ink);
+  letter-spacing: 0;
+}
+
+html.__embed-push .ph-title span {
+  color: var(--ink-3);
+}
+
+html.__embed-push .ph-search input {
+  background: var(--card);
+  border-color: var(--line);
+  border-radius: var(--m-radius-sm);
+}
+
+html.__embed-push .ph-search input:focus {
+  border-color: var(--accent);
+  box-shadow: var(--ring);
+}
+
+html.__embed-push .push-doc-name:hover {
+  background: var(--card-3);
+  border-color: var(--line-2);
+}
+
+html.__embed-push .push-doc-card.is-current {
+  border-color: var(--accent-line);
+  background: var(--card);
+}
+
+html.__embed-push .ph-menu-item.is-on {
+  color: var(--accent-fg);
+  background: var(--accent-soft);
+}
+
+html.__embed-push .push-toolbar .tag {
+  background: var(--card-3);
+  color: var(--ink-3);
+}
+
+/* ================= 套完风格后的自动排版（只作用于留存嵌入态） =================
+   复刻皮/自定义风格是从参考图里抽的值，抽出来的内边距经常偏小，
+   套上后文字、图片直接贴到白面板边缘，右侧还会被裁掉。
+   这里统一兜一层版式：外壳和内层面板留足呼吸区，长文本强制换行，
+   标题收紧行距、加一点字距，保证「一键套风格」之后不用手工再调。 */
+
+/* 1. 复刻皮：外壳留一圈窄边，白面板留出稳定的内边距
+   （参考图里内嵌面板常被抽成 padding: 20px 0 0，左右为 0，
+    套上后正文直接顶到面板边缘，这里统一补回来） */
+html.__embed-push [data-fskin="shell"][data-fstyle="custom"] .push-floor.ps-skin-card[data-fstype="hot"],
+html.__embed-push [data-fskin="shell"][data-fstyle="custom"] .push-floor.ps-skin-card[data-fstype="normal"] {
+  box-sizing: border-box;
+  padding: 18px 16px 16px !important;
+}
+
+html.__embed-push [data-fskin="shell"][data-fstyle="custom"] .push-floor.ps-skin-card .ps-skin-panel {
+  box-sizing: border-box;
+  padding: 30px 34px !important;
+}
+
+/* 2. 标题层级：字重、行距、字距统一优化，长标题不再挤成一片 */
+html.__embed-push [data-fskin="shell"][data-fstyle="custom"] .push-floor.ps-skin-card .ps-skin-head .ps-xl {
+  font-weight: 800 !important;
+  line-height: 1.26 !important;
+  letter-spacing: .5px !important;
+}
+html.__embed-push [data-fskin="shell"][data-fstyle="custom"] .push-floor.ps-skin-card .ps-skin-head .ps-h2-lb {
+  line-height: 1.36 !important;
+  letter-spacing: .4px !important;
+}
+
+/* 3. 正文 / 小标题：面板里的长文本允许断行，杜绝右侧被裁切 */
+html.__embed-push .push-page .ps-xl,
+html.__embed-push .push-page .ps-h2,
+html.__embed-push .push-page .ps-body,
+html.__embed-push .push-page .ps-p,
+html.__embed-push .push-page .ps-hl,
+html.__embed-push .push-page .ps-hlr {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+html.__embed-push .push-page .ps-block {
+  min-width: 0;
+}
+html.__embed-push .push-page .ps-flow {
+  max-width: 100%;
+}
+html.__embed-push .push-page .push-floor {
+  max-width: 100%;
+}
+/* 皮直出：楼层不再承担卡片外观，避免旧的固定高度 / 内边距压住皮 */
+html.__embed-push [data-fskin-live="1"] .push-page .push-floor.ps-skin-live {
+  height: auto;
+  min-height: 0;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+/* 4. 面板内的图片跟着内容宽度走，不撑破面板、不贴边 */
+html.__embed-push .push-page .ps-img,
+html.__embed-push .push-page .ps-img img,
+html.__embed-push .push-page .ps-slot img {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+html.__embed-push .push-page .ps-img img {
+  height: auto;
+  border-radius: 12px;
+}
+html.__embed-push .push-page .ps-img figcaption {
+  font-size: 20px;
+  line-height: 1.6;
+  margin-top: 12px;
+}

@@ -1,0 +1,188 @@
+/* 等待画面 · 2D 版（工作台正式组件）
+ *
+ * 这是「加载态」，不是「海报」。容器不该有颜色，颜色属于宿主面板，所以：
+ *   1. .w2d 本身完全透明、无边框、无圆角 —— 它只是宿主面板里的一块内容。
+ *   2. 文字 / 进度条 / 标签 / 描边全部走下面的 --w2d-* 变量，默认值就是工作台
+ *      蓝底工坊的冷色体系；别的宿主用 CSS 覆盖这几个变量即可（见 jielan.css /
+ *      assets.css 里的 .w2d 覆盖块），不需要改组件。
+ *   3. 暖色只留在插画里 —— 那是猫和木台面自带的颜色。
+ *   4. 只有一只猫：整只猫是一段 SVG 矢量代码，姿态随进度连续变形，
+ *      呼吸、摇尾、抖耳、眨眼这些小动作由 wait2d.js 逐帧驱动。
+ *
+ * 尺寸不写死：宽高由 wait2d.js 按容器实际大小算好后写进 CSS 变量
+ *   --w2d-art-w / --w2d-art-h / --w2d-side-w
+ * 两种容器的形状差别太大（生成区 904×420 很扁，组件工坊画布 800×759 接近方形），
+ * 纯 CSS 断点兜不住。 */
+
+.w2d{
+  /* 宿主可覆盖的色位。默认值 = 蓝底工坊的冷色体系。 */
+  --w2d-ink:#16233e;
+  --w2d-ink-2:#33425f;
+  --w2d-ink-3:#7c8ba5;
+  --w2d-line:#e6edf8;
+  --w2d-accent:#1677ff;
+  --w2d-accent-soft:#eaf2ff;
+  --w2d-track:#e6edf8;
+  --w2d-paw:#ffd993;          /* 爪印：原画里的黄，全组件唯一的小暖色，留作识别 */
+  --w2d-art-w:240px;
+  --w2d-art-h:324px;
+  --w2d-side-w:456px;
+
+  box-sizing:border-box;
+  width:100%; height:100%;
+  min-height:0; min-width:0;
+  display:flex;
+  gap:16px;
+  align-items:center; justify-content:center;
+  padding:14px;
+  background:transparent;      /* 不铺底 —— 底色属于宿主 */
+  border:0; border-radius:0;  /* 不画框 —— 宿主面板已经有自己的圆角和边框 */
+  color:var(--w2d-ink);
+  font-family:inherit;         /* 跟随宿主字体，不自带圆体 */
+  -webkit-font-smoothing:antialiased;
+  overflow:hidden;
+}
+.w2d *{ box-sizing:border-box; }
+
+/* 宽扁容器：左插画 + 右信息；近方容器：上插画 + 下信息 */
+.w2d.is-wide{ flex-direction:row; }
+.w2d.is-tall{ flex-direction:column; }
+
+/* ---------- 插画：一只用代码画的矢量猫 ----------
+   不画框、不加阴影、不铺底：猫直接落在宿主面板上，暖色只剩猫和木台面自己。
+   整只猫是一段 SVG，放到多大都清晰，不存在位图放大的发虚。 */
+.w2d-art{
+  position:relative;
+  flex:none;
+  width:var(--w2d-art-w); height:var(--w2d-art-h);
+  max-width:100%;
+  background:transparent;
+}
+.w2d-cat{
+  display:block;
+  width:100%; height:100%;
+  overflow:visible;
+}
+
+/* ---------- 信息列：状态文字 + 进度条 + 步骤条 ---------- */
+.w2d-side{
+  flex:none;
+  width:var(--w2d-side-w);
+  max-width:100%;
+  min-width:0;
+  display:flex; flex-direction:column;
+}
+
+.w2d-row{
+  display:flex; align-items:center; gap:9px;
+  min-width:0;
+}
+.w2d-paw{ flex:none; width:18px; height:18px; }
+.w2d-paw svg{ display:block; width:100%; height:100%; }
+.w2d-paw ellipse{ fill:var(--w2d-paw); }
+
+.w2d-msg{
+  min-width:0;
+  font-size:15px; font-weight:600; letter-spacing:.01em;
+  color:var(--w2d-ink);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.w2d-dots{ display:inline-flex; gap:3px; margin-left:3px; vertical-align:baseline; }
+.w2d-dots i{
+  width:4px; height:4px; border-radius:50%;
+  background:var(--w2d-ink-3);
+  animation:w2d-dot 1.2s ease-in-out infinite;
+}
+.w2d-dots i:nth-child(2){ animation-delay:.18s; }
+.w2d-dots i:nth-child(3){ animation-delay:.36s; }
+@keyframes w2d-dot{
+  0%,60%,100%{ opacity:.25; transform:translateY(0); }
+  30%{ opacity:1; transform:translateY(-2px); }
+}
+
+/* 当前阶段：跟工作台的 chip 同一套语言（浅蓝底 + 蓝字） */
+.w2d-pill{
+  flex:none; margin-left:auto;
+  padding:3px 10px 4px;
+  background:var(--w2d-accent-soft);
+  border-radius:999px;
+  font-size:12px; font-weight:600; line-height:1.3;
+  color:var(--w2d-accent);
+  white-space:nowrap;
+}
+/* 换阶段的瞬间轻轻弹一下，让人注意到状态变了 */
+.w2d-pill.is-pop{ animation:w2d-pop .42s ease-out; }
+@keyframes w2d-pop{
+  0%{ transform:scale(.9); }
+  55%{ transform:scale(1.07); }
+  100%{ transform:scale(1); }
+}
+
+.w2d-bar{
+  height:6px;
+  margin-top:10px;
+  border-radius:999px;
+  background:var(--w2d-track);
+  overflow:hidden;
+}
+.w2d-bar i{
+  display:block; height:100%; width:0%;
+  border-radius:999px;
+  background:var(--w2d-accent);
+  transition:width .28s linear;
+}
+
+/* 副行：已等待秒数之类的补充说明 */
+.w2d-hint{
+  margin-top:7px;
+  font-size:12px; color:var(--w2d-ink-3);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.w2d-hint:empty{ display:none; }
+
+/* ---------- 四个阶段：纯文字步骤条（不再放图，避免出现第二只猫） ---------- */
+.w2d-steps{
+  flex:none;
+  display:flex; align-items:center; flex-wrap:wrap;
+  gap:6px 16px;
+  margin:14px 0 0; padding:0; list-style:none;
+}
+.w2d.is-mini .w2d-steps{ display:none; }
+
+.w2d-steps li{
+  display:flex; align-items:center; gap:6px;
+  font-size:12px; line-height:1.4;
+  color:var(--w2d-ink-3);
+  white-space:nowrap;
+  transition:color .35s ease;
+}
+.w2d-steps li i{
+  flex:none;
+  width:6px; height:6px; border-radius:50%;
+  background:var(--w2d-track);
+  transition:background .35s ease, transform .35s ease;
+}
+/* 当前阶段：蓝点放大 + 文字变蓝变粗 */
+.w2d-steps li.is-on{ color:var(--w2d-accent); font-weight:600; }
+.w2d-steps li.is-on i{ background:var(--w2d-accent); transform:scale(1.25); }
+/* 已经走过的阶段：点变成实心蓝，文字回到正文色 */
+.w2d-steps li.is-done{ color:var(--w2d-ink-2); }
+.w2d-steps li.is-done i{ background:var(--w2d-accent); opacity:.45; }
+
+/* 太矮的容器：只留插画 + 一行状态，步骤条和副行都收掉 */
+.w2d.is-mini{ gap:10px; padding:10px 12px; }
+.w2d.is-mini .w2d-row{ gap:7px; }
+.w2d.is-mini .w2d-paw{ width:15px; height:15px; }
+.w2d.is-mini .w2d-msg{ font-size:13px; }
+.w2d.is-mini .w2d-bar{ height:4px; margin-top:6px; }
+.w2d.is-mini .w2d-hint{ display:none; }
+
+/* 静态模式：关掉全部过渡和动画。截图检查、以及"不要动效"的场景用。 */
+.w2d.is-static,
+.w2d.is-static *{ transition:none !important; animation:none !important; }
+
+@media (prefers-reduced-motion: reduce){
+  .w2d-dots i{ animation:none; opacity:.6; }
+  .w2d-pill.is-pop{ animation:none; }
+  .w2d-steps li, .w2d-steps li i{ transition:none; }
+}

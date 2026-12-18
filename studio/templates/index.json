@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "templates": [
+    {
+      "id": "hs300",
+      "name": "沪深300留存模板",
+      "target": "沪深300",
+      "product": "",
+      "sector": "宽基底仓",
+      "status": "ready",
+      "version": 1,
+      "updatedAt": "2026-11-03 13:43",
+      "circles": 1
+    },
+    {
+      "id": "zz500",
+      "name": "中证500留存模板",
+      "target": "中证500",
+      "product": "",
+      "sector": "宽基底仓",
+      "status": "ready",
+      "version": 1,
+      "updatedAt": "2026-11-03 13:43",
+      "circles": 1
+    },
+    {
+      "id": "zz1000",
+      "name": "中证1000留存模板",
+      "target": "中证1000",
+      "product": "",
+      "sector": "宽基底仓",
+      "status": "ready",
+      "version": 1,
+      "updatedAt": "2026-11-03 13:43",
+      "circles": 1
+    },
+    {
+      "id": "kc",
+      "name": "科创综指留存模板",
+      "target": "科创综指",
+      "product": "",
+      "sector": "科创成长",
+      "status": "ready",
+      "version": 1,
+      "updatedAt": "2026-11-03 13:43",
+      "circles": 1
+    }
+  ]
+}

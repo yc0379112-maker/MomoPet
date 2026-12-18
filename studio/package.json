@@ -1,0 +1,56 @@
+{
+  "name": "retention-studio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "博道基金 · 做持营留存素材生成工作台",
+  "main": "desktop/entry.cjs",
+  "bin": "desktop/entry.cjs",
+  "scripts": {
+    "start": "node scripts/dev.cjs",
+    "start:iso": "node server.js",
+    "start:street": "node scripts/start-street.cjs",
+    "start:desk": "node desktop/entry.cjs",
+    "test:regression": "node scripts/regression.cjs",
+    "test:chart-labels": "node scripts/verify-chart-labels.cjs",
+    "test:chart-verdicts": "node scripts/verify-chart-verdicts.cjs",
+    "build:exe": "npx --yes @yao-pkg/pkg@6.21.0 . --targets node22-win-x64 --output \"release/做持营工作台.exe\" --compress GZip",
+    "build:pet": "node scripts/build-all.cjs",
+    "test:free-chart-host": "node scripts/verify-free-chart-host.cjs",
+    "test:free-edit-ux": "node scripts/verify-free-edit-ux.cjs",
+    "test:label-edit": "node scripts/verify-label-edit.cjs",
+    "test:svg-bake": "node scripts/verify-svg-bake.cjs",
+    "test:no-squash": "node scripts/verify-no-squash.cjs",
+    "test:p0-fixes": "node scripts/verify-p0-fixes.cjs",
+    "test:no-hardcoded-product": "node scripts/verify-no-hardcoded-product.cjs",
+    "test:pet-scene": "node scripts/verify-pet-scene.cjs",
+    "petdemo": "node scripts/petdemo-server.cjs 5391"
+  },
+  "dependencies": {
+    "ag-psd": "^34.2.6",
+    "ali-oss": "^6.23.0",
+    "docx": "^9.15.1",
+    "express": "^5.3.0",
+    "fabric": "^5.3.0",
+    "jimp": "^0.22.12",
+    "jszip": "^3.10.2",
+    "mammoth": "^1.13.0",
+    "qrcode": "^1.5.3",
+    "tablestore": "^5.6.6"
+  },
+  "pkg": {
+    "targets": [
+      "node22-win-x64"
+    ],
+    "assets": [
+      "public/**/*",
+      "lib/**/*.md",
+      "lib/autoop/**/*",
+      "templates/**/*",
+      "assets/**/*",
+      "chiying/**/*",
+      "firstbuy/**/*",
+      "community/**/*",
+      "data/**/*"
+    ]
+  }
+}

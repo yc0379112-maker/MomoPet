@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>商品发布 · 模拟后台</title>
+<style>
+  :root {
+    --bg: #f2f5f9; --card: #ffffff; --card-2: #f7f9fc; --line: #d6dee9; --line-2: #e8edf4;
+    --ink: #16202e; --ink-2: #44526a; --ink-3: #6b7890; --ink-4: #93a0b6;
+    --accent: #0969da; --accent-soft: rgba(9,105,218,.1); --ok: #1a7f37; --ok-soft: rgba(26,127,55,.1);
+    --err: #cf222e; --err-soft: rgba(207,34,46,.08);
+    --radius: 12px; --radius-sm: 8px;
+    --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-ui); font-size: 14px; }
+  .topbar { height: 56px; background: #fff; border-bottom: 1px solid var(--line); display: flex; align-items: center; padding: 0 28px; gap: 12px; }
+  .brand-dot { width: 26px; height: 26px; border-radius: 8px; background: linear-gradient(135deg, #2f7ff0 0%, #0969da 100%); }
+  .topbar h1 { font-size: 16px; margin: 0; font-weight: 600; }
+  .topbar .sub { color: var(--ink-3); font-size: 12px; margin-left: 6px; }
+  .wrap { max-width: 900px; margin: 24px auto 60px; padding: 0 20px; }
+  .steps { display: flex; gap: 8px; margin-bottom: 18px; }
+  .steps span { flex: 1; text-align: center; padding: 8px 0; border-radius: 8px; background: #fff; border: 1px solid var(--line); color: var(--ink-3); font-size: 13px; }
+  .steps span.on { background: var(--accent-soft); border-color: rgba(9,105,218,.3); color: var(--accent); font-weight: 600; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 1px 3px rgba(22,32,46,.06); padding: 24px; }
+  h2 { font-size: 16px; margin: 0 0 18px; font-weight: 600; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }
+  .full { grid-column: 1 / -1; }
+  label.fl { display: block; font-size: 13px; color: var(--ink-3); margin-bottom: 6px; }
+  input[type=text], input[type=number], select, textarea {
+    width: 100%; height: 34px; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 0 10px;
+    font-size: 14px; color: var(--ink); background: #fff; font-family: var(--font-ui); outline: none;
+  }
+  textarea { height: 84px; padding: 8px 10px; resize: vertical; line-height: 1.5; }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(9,105,218,.18); }
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tag { border: 1px solid var(--line); background: #fff; color: var(--ink-2); border-radius: 16px; padding: 5px 14px; font-size: 13px; cursor: pointer; font-family: var(--font-ui); }
+  .tag.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .upload-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .upload-btn { display: inline-flex; align-items: center; justify-content: center; height: 34px; padding: 0 16px; border: 1px solid var(--accent); color: var(--accent); border-radius: var(--radius-sm); cursor: pointer; font-size: 13px; background: var(--accent-soft); }
+  #mainImage { display: none; }
+  .upload-tip { color: var(--ink-3); font-size: 12px; }
+  .preview { display: none; margin-top: 10px; align-items: center; gap: 10px; font-size: 12px; color: var(--ink-2); }
+  .preview img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
+  .radio-row { display: flex; gap: 18px; align-items: center; height: 34px; }
+  .radio-row label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; color: var(--ink); font-size: 14px; }
+  .agree-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); margin-top: 18px; }
+  .agree-row input { width: 16px; height: 16px; }
+  .actions { margin-top: 22px; display: flex; justify-content: flex-end; gap: 10px; }
+  .btn-primary { height: 36px; padding: 0 22px; border: none; border-radius: var(--radius-sm); background: linear-gradient(135deg, #2f7ff0 0%, #0969da 100%); color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; font-family: var(--font-ui); }
+  .btn-ghost { height: 36px; padding: 0 18px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: #fff; color: var(--ink-2); font-size: 14px; cursor: pointer; font-family: var(--font-ui); }
+  .err-box { display: none; background: var(--err-soft); border: 1px solid rgba(207,34,46,.3); color: var(--err); border-radius: var(--radius-sm); padding: 10px 14px; font-size: 13px; margin-bottom: 16px; line-height: 1.6; }
+  .success { display: none; text-align: center; padding: 36px 24px; }
+  .success .icon { width: 56px; height: 56px; margin: 0 auto 14px; border-radius: 50%; background: var(--ok-soft); color: var(--ok); display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 700; }
+  .success h2 { margin-bottom: 6px; color: var(--ok); }
+  .success p { color: var(--ink-3); margin: 0 0 20px; font-size: 13px; }
+  .summary { text-align: left; max-width: 560px; margin: 0 auto; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--card-2); padding: 4px 16px; }
+  .summary div { display: flex; padding: 8px 0; border-bottom: 1px dashed var(--line-2); font-size: 13px; }
+  .summary div:last-child { border-bottom: none; }
+  .summary b { width: 96px; flex: none; color: var(--ink-3); font-weight: 500; }
+  .summary span { color: var(--ink); word-break: break-all; }
+  @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand-dot"></div>
+  <h1>商品发布</h1>
+  <span class="sub">模拟后台 · 仅用于自动化试验自测</span>
+</div>
+<div class="wrap">
+  <div class="steps">
+    <span class="on">1. 基础信息</span>
+    <span class="on">2. 规格与图片</span>
+    <span class="on">3. 提交发布</span>
+  </div>
+  <div class="card" id="formCard">
+    <h2>填写商品信息</h2>
+    <div class="err-box" id="errBox"></div>
+    <div class="grid">
+      <div>
+        <label class="fl" for="category">商品分类</label>
+        <select id="category">
+          <option value="">请选择商品分类</option>
+          <option value="dress">女装 &gt; 连衣裙</option>
+          <option value="top">女装 &gt; 上衣</option>
+          <option value="phone-acc">数码 &gt; 手机配件</option>
+          <option value="storage">家居 &gt; 收纳</option>
+        </select>
+      </div>
+      <div>
+        <label class="fl" for="title">商品标题</label>
+        <input id="title" type="text" maxlength="60" placeholder="请输入商品标题">
+      </div>
+      <div class="full">
+        <label class="fl" for="desc">卖点描述</label>
+        <textarea id="desc" placeholder="请输入卖点描述"></textarea>
+      </div>
+      <div class="full">
+        <label class="fl">商品标签</label>
+        <div class="tags" id="tagList">
+          <button type="button" class="tag">新品首发</button>
+          <button type="button" class="tag">限时折扣</button>
+          <button type="button" class="tag">包邮</button>
+          <button type="button" class="tag">爆款</button>
+          <button type="button" class="tag">清仓</button>
+        </div>
+      </div>
+      <div class="full">
+        <label class="fl">商品主图</label>
+        <div class="upload-row">
+          <input type="file" id="mainImage" accept="image/*">
+          <label for="mainImage" class="upload-btn">上传主图</label>
+          <span class="upload-tip">支持 jpg / png / webp，建议 800×800</span>
+        </div>
+        <div class="preview" id="preview"><img id="previewImg" alt="主图预览"><span id="previewName"></span></div>
+      </div>
+      <div>
+        <label class="fl" for="price">商品价格</label>
+        <input id="price" type="number" min="0" step="0.01" placeholder="请输入价格">
+      </div>
+      <div>
+        <label class="fl" for="stock">商品库存</label>
+        <input id="stock" type="number" min="0" step="1" placeholder="请输入库存">
+      </div>
+      <div class="full">
+        <label class="fl">发货方式</label>
+        <div class="radio-row">
+          <label><input type="radio" name="shipping" value="express" checked> 快递发货</label>
+          <label><input type="radio" name="shipping" value="pickup"> 到店自提</label>
+        </div>
+      </div>
+    </div>
+    <div class="agree-row">
+      <input type="checkbox" id="agree">
+      <label for="agree">我已阅读并同意《商品发布规范》</label>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn-ghost" id="resetBtn">重置</button>
+      <button type="button" class="btn-primary" id="submitBtn">提交发布</button>
+    </div>
+  </div>
+
+  <div class="card success" id="successCard">
+    <div class="icon">✓</div>
+    <h2>发布成功</h2>
+    <p>商品已提交发布，以下为本次提交信息汇总</p>
+    <div class="summary" id="summary"></div>
+    <div class="actions" style="justify-content:center">
+      <button type="button" class="btn-ghost" id="againBtn">再发布一件</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var tagList = document.getElementById('tagList');
+  var mainImage = document.getElementById('mainImage');
+  var preview = document.getElementById('preview');
+  var previewImg = document.getElementById('previewImg');
+  var previewName = document.getElementById('previewName');
+  var errBox = document.getElementById('errBox');
+  var formCard = document.getElementById('formCard');
+  var successCard = document.getElementById('successCard');
+  var summary = document.getElementById('summary');
+
+  tagList.addEventListener('click', function (e) {
+    var btn = e.target.closest ? e.target.closest('.tag') : null;
+    if (!btn) return;
+    btn.classList.toggle('active');
+  });
+
+  mainImage.addEventListener('change', function () {
+    var f = mainImage.files && mainImage.files[0];
+    if (!f) { preview.style.display = 'none'; return; }
+    previewName.textContent = f.name;
+    preview.style.display = 'flex';
+    if (f.type && f.type.indexOf('image/') === 0) {
+      var reader = new FileReader();
+      reader.onload = function (ev) { previewImg.src = ev.target.result; previewImg.style.display = 'inline-block'; };
+      reader.readAsDataURL(f);
+    } else {
+      previewImg.style.display = 'none';
+    }
+  });
+
+  function showErr(list) {
+    errBox.innerHTML = '';
+    if (!list.length) { errBox.style.display = 'none'; return; }
+    var title = document.createElement('div');
+    title.textContent = '请完善以下内容后再提交：';
+    title.style.fontWeight = '600';
+    errBox.appendChild(title);
+    list.forEach(function (t) {
+      var d = document.createElement('div');
+      d.textContent = '· ' + t;
+      errBox.appendChild(d);
+    });
+    errBox.style.display = 'block';
+  }
+
+  function row(label, value) {
+    var d = document.createElement('div');
+    var b = document.createElement('b');
+    b.textContent = label;
+    var s = document.createElement('span');
+    s.textContent = value;
+    d.appendChild(b); d.appendChild(s);
+    return d;
+  }
+
+  document.getElementById('submitBtn').addEventListener('click', function () {
+    var category = document.getElementById('category');
+    var title = document.getElementById('title').value.trim();
+    var desc = document.getElementById('desc').value.trim();
+    var price = document.getElementById('price').value.trim();
+    var stock = document.getElementById('stock').value.trim();
+    var agree = document.getElementById('agree').checked;
+    var file = mainImage.files && mainImage.files[0];
+    var tags = Array.prototype.slice.call(tagList.querySelectorAll('.tag.active')).map(function (b) { return b.textContent.trim(); });
+    var shippingEl = document.querySelector('input[name="shipping"]:checked');
+    var shippingText = shippingEl ? (shippingEl.value === 'express' ? '快递发货' : '到店自提') : '';
+
+    var missing = [];
+    if (!category.value) missing.push('请选择商品分类');
+    if (!title) missing.push('请填写商品标题');
+    if (!desc) missing.push('请填写卖点描述');
+    if (!file) missing.push('请上传商品主图');
+    if (!price || Number(price) <= 0) missing.push('请填写大于 0 的商品价格');
+    if (!stock || Number(stock) <= 0) missing.push('请填写大于 0 的商品库存');
+    if (!agree) missing.push('请勾选同意《商品发布规范》');
+    showErr(missing);
+    if (missing.length) return;
+
+    var catText = category.options[category.selectedIndex].textContent.trim();
+    summary.innerHTML = '';
+    summary.appendChild(row('商品分类', catText));
+    summary.appendChild(row('商品标题', title));
+    summary.appendChild(row('卖点描述', desc));
+    summary.appendChild(row('商品标签', tags.length ? tags.join('、') : '未选择'));
+    summary.appendChild(row('商品主图', file.name));
+    summary.appendChild(row('商品价格', '¥ ' + price));
+    summary.appendChild(row('商品库存', stock + ' 件'));
+    summary.appendChild(row('发货方式', shippingText));
+    formCard.style.display = 'none';
+    successCard.style.display = 'block';
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', function () {
+    document.getElementById('category').value = '';
+    document.getElementById('title').value = '';
+    document.getElementById('desc').value = '';
+    document.getElementById('price').value = '';
+    document.getElementById('stock').value = '';
+    document.getElementById('agree').checked = false;
+    mainImage.value = '';
+    preview.style.display = 'none';
+    showErr([]);
+    Array.prototype.slice.call(tagList.querySelectorAll('.tag.active')).forEach(function (b) { b.classList.remove('active'); });
+  });
+
+  document.getElementById('againBtn').addEventListener('click', function () {
+    successCard.style.display = 'none';
+    formCard.style.display = 'block';
+    document.getElementById('resetBtn').click();
+  });
+})();
+</script>
+</body>
+</html>

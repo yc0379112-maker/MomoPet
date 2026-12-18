@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>PS 画布</title>
+<link rel="stylesheet" href="/pscanvas/pscanvas.css?v=6">
+</head>
+<body>
+<div class="ps-app">
+  <header class="ps-top">
+    <button id="wbBack" class="ps-wb-back" type="button" title="返回 PS 画布工作台">← 工作台</button>
+    <div class="ps-brand">PS 画布</div>
+    <button id="btnProjects">项目</button>
+    <input id="docName" class="doc-name" type="text" placeholder="项目名称">
+    <span id="saveState" class="ps-save">未保存</span>
+    <div class="ps-spacer"></div>
+    <div class="ps-zoom">
+      <button id="zoomOut" title="缩小">−</button>
+      <span id="zoomLabel">100%</span>
+      <button id="zoomIn" title="放大">＋</button>
+      <button id="zoomFit" title="适应窗口">适应</button>
+    </div>
+    <button id="btnUndo" title="撤销 (Ctrl+Z)">↶ 撤销</button>
+    <button id="btnRedo" title="重做 (Ctrl+Y)">↷ 重做</button>
+    <button id="btnSave" class="primary" title="保存 (Ctrl+S)">保存</button>
+    <button id="btnExport">导出</button>
+  </header>
+
+  <div class="ps-main">
+    <aside class="ps-toolbar" id="toolbar">
+      <button data-tool="select" class="on" title="选择 / 移动 (V)"><span class="ic">↖</span>选择</button>
+      <button data-tool="hand" title="抓手平移 (H)"><span class="ic">✋</span>抓手</button>
+      <div class="tool-sep"></div>
+      <button data-tool="text" title="文字 (T)"><span class="ic">T</span>文字</button>
+      <button data-tool="shape" title="形状 (U)"><span class="ic">▭</span>形状</button>
+      <button data-tool="image" title="图片 (I)"><span class="ic">🖼</span>图片</button>
+      <button data-tool="adjust" title="添加调整图层"><span class="ic">◐</span>调整</button>
+      <div class="tool-sep"></div>
+      <button data-tool="crop" title="裁剪画布 (C)"><span class="ic">⌗</span>裁剪</button>
+      <button data-tool="canvas" title="画布拉伸 / 尺寸 (R)"><span class="ic">⤢</span>拉伸</button>
+      <button data-tool="maskbrush" title="图层蒙版画笔 (B)"><span class="ic">✎</span>蒙版</button>
+      <div class="tool-sep"></div>
+      <button data-tool="group" title="新建图层组"><span class="ic">▣</span>分组</button>
+    </aside>
+
+    <section class="ps-stage-wrap">
+      <div class="ps-tool-options" id="toolOptions" style="display:none;align-items:center;gap:8px;padding:6px 12px;background:#181b21;border-bottom:1px solid #2a2e38;flex-shrink:0">
+        <span id="toolOptionsText" class="ps-muted"></span>
+        <button id="btnCropApply" class="ps-btn sm primary" style="display:none">应用裁剪 (Enter)</button>
+        <button id="btnCropCancel" class="ps-btn sm" style="display:none">取消 (Esc)</button>
+      </div>
+      <div class="ps-stage" id="stage">
+        <div class="ps-board" id="board">
+          <canvas id="view"></canvas>
+          <canvas id="overlay" class="ps-overlay"></canvas>
+          <div class="ps-canvas-handles" id="canvasHandles" aria-hidden="true">
+            <i class="ps-ch ps-ch-nw" data-ch="nw"></i>
+            <i class="ps-ch ps-ch-n" data-ch="n"></i>
+            <i class="ps-ch ps-ch-ne" data-ch="ne"></i>
+            <i class="ps-ch ps-ch-e" data-ch="e"></i>
+            <i class="ps-ch ps-ch-se" data-ch="se"></i>
+            <i class="ps-ch ps-ch-s" data-ch="s"></i>
+            <i class="ps-ch ps-ch-sw" data-ch="sw"></i>
+            <i class="ps-ch ps-ch-w" data-ch="w"></i>
+          </div>
+          <div class="ps-loading" id="loadingMask">正在加载 PSD 保真底图…</div>
+        </div>
+      </div>
+      <footer class="ps-status">
+        <span id="statusSize">—</span>
+        <span id="statusTool">选择工具</span>
+        <span id="statusHint">双击文字图层可编辑文案；拖拽控制点缩放；悬停顶点旋转</span>
+      </footer>
+    </section>
+
+    <aside class="ps-dock">
+      <nav class="ps-dock-tabs">
+        <button data-tab="layers" class="on">图层</button>
+        <button data-tab="props">属性</button>
+        <button data-tab="ai">AI</button>
+        <button data-tab="psd">PSD 原稿</button>
+        <button data-tab="complib">组件库</button>
+      </nav>
+
+      <div class="ps-panel on" id="panel-layers">
+        <div class="ps-layer-tools">
+          <input class="search" id="layerSearch" type="text" placeholder="搜索图层名称 / 类型…">
+          <div class="ps-btns">
+            <button class="ps-btn sm" data-add="text">+ 文字</button>
+            <button class="ps-btn sm" data-add="shape">+ 形状</button>
+            <button class="ps-btn sm" data-add="image">+ 图片</button>
+            <button class="ps-btn sm" data-add="adjustment">+ 调整</button>
+            <button class="ps-btn sm" data-add="group">+ 组</button>
+          </div>
+        </div>
+        <div class="ps-layer-list" id="layerList"></div>
+      </div>
+
+      <div class="ps-panel" id="panel-props">
+        <div id="propsBody"></div>
+      </div>
+
+      <div class="ps-panel" id="panel-ai">
+        <div class="ps-sec">
+          <h4>AI 文案 <span class="ps-muted" id="aiTextCfg"></span></h4>
+          <div class="ps-ai-block">
+            <div class="ps-muted" id="aiTextTarget" style="margin-bottom:5px">未选中文字图层</div>
+            <div class="ps-ai-chips" id="aiTextModes">
+              <button data-mode="rewrite" class="on">改写</button>
+              <button data-mode="polish">润色</button>
+              <button data-mode="expand">扩写</button>
+              <button data-mode="shorten">精简</button>
+              <button data-mode="title">起标题</button>
+              <button data-mode="translate">译英文</button>
+              <button data-mode="custom">自定义</button>
+            </div>
+            <textarea class="ps-ai-prompt" id="aiTextPrompt" placeholder="补充要求（可留空），例如：语气更专业、突出长期投资价值…"></textarea>
+            <div class="ps-btns" style="margin-top:6px">
+              <button class="ps-btn primary" id="aiTextGo">生成文案</button>
+              <button class="ps-btn" id="aiTextStop" disabled>停止</button>
+            </div>
+            <div class="ps-ai-status" id="aiTextStatus"></div>
+            <div class="ps-ai-out" id="aiTextOut" placeholder="生成结果会显示在这里"></div>
+            <div class="ps-btns" style="margin-top:6px">
+              <button class="ps-btn primary" id="aiTextApply">替换选中文字</button>
+              <button class="ps-btn" id="aiTextApplyNew">新建文字图层</button>
+              <button class="ps-btn" id="aiTextApplyPSD">写入原稿文字</button>
+            </div>
+          </div>
+        </div>
+        <div class="ps-sec">
+          <h4>AI 图像 <span class="ps-muted" id="aiImgCfg"></span></h4>
+          <div class="ps-ai-block">
+            <textarea class="ps-ai-prompt" id="aiImgPrompt" placeholder="描述想要生成的画面，例如：蓝色科技感金融数据中心，简洁留白，高级质感"></textarea>
+            <div class="ps-field-row" style="margin-top:6px">
+              <label>比例</label>
+              <select id="aiImgSize">
+                <option value="1:1">1:1 方图</option>
+                <option value="16:9">16:9 横图</option>
+                <option value="9:16">9:16 竖图</option>
+                <option value="4:3">4:3</option>
+                <option value="3:4">3:4</option>
+                <option value="3:2">3:2</option>
+                <option value="2:3">2:3</option>
+              </select>
+              <select id="aiImgRes">
+                <option value="1k">1k</option>
+                <option value="2k" selected>2k</option>
+                <option value="4k">4k</option>
+              </select>
+              <select id="aiImgQuality">
+                <option value="low">low</option>
+                <option value="medium" selected>medium</option>
+                <option value="high">high</option>
+              </select>
+            </div>
+            <div class="ps-row" style="margin:6px 0">
+              <label style="width:auto"><input type="checkbox" id="aiImgTransparent"> 透明底</label>
+              <label style="width:auto"><input type="checkbox" id="aiImgUseSel"> 用选中图层作为参考图（图生图）</label>
+            </div>
+            <div class="ps-btns">
+              <button class="ps-btn primary" id="aiImgGo">生成图像</button>
+              <button class="ps-btn" id="aiImgStop" disabled>停止</button>
+            </div>
+            <div class="ps-ai-status" id="aiImgStatus"></div>
+            <div class="ps-ai-result" id="aiImgResult" style="display:none">
+              <img id="aiImgPreview" alt="AI 生成预览">
+              <div class="ps-btns" style="margin-top:6px">
+                <button class="ps-btn primary" id="aiImgInsert">插入为图片图层</button>
+                <button class="ps-btn" id="aiImgInsertBg">铺满画布作为背景</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="ps-sec">
+          <h4>AI 组件复刻 <span class="ps-muted" id="aiRepCfg"></span></h4>
+          <div class="ps-ai-block">
+            <div class="ps-muted" id="aiRepTarget" style="margin-bottom:5px">选中图片图层，或在画布项目里导入图片后复刻</div>
+            <textarea class="ps-ai-prompt" id="aiRepPrompt" placeholder="补充要求（可留空），例如：标题拆成独立文字层、图表和照片保留为图片块、卡片保持可编辑形状…"></textarea>
+            <div class="ps-row" style="margin:6px 0">
+              <label style="width:auto"><input type="checkbox" id="aiRepKeep"> 保留原图显示（不隐藏来源图层）</label>
+            </div>
+            <div class="ps-btns">
+              <button class="ps-btn primary" id="aiRepGo">复刻成组件</button>
+              <button class="ps-btn" id="aiRepStop" disabled>停止</button>
+            </div>
+            <div class="ps-ai-status" id="aiRepStatus"></div>
+            <div class="ps-muted" style="margin-top:5px">视觉模型识别图片中的标题、正文、卡片、色块与照片/图表区域，拆分为编组好的可编辑文字、形状、图片图层，直接叠加到画布上。</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ps-panel" id="panel-psd">
+        <div class="ps-sec">
+          <h4>PSD 保真底图</h4>
+          <div class="ps-row">
+            <label style="width:auto"><input type="checkbox" id="fxEnabled" checked> 显示保真底图</label>
+          </div>
+          <div class="ps-grid2">
+            <div class="ps-row"><label style="width:auto">X 偏移</label><input type="number" id="fxOx" value="0"></div>
+            <div class="ps-row"><label style="width:auto">Y 偏移</label><input type="number" id="fxOy" value="0"></div>
+          </div>
+          <div class="ps-muted">保真底图来自交接包 PSD 渲染数据：改字 / 拖组件 / 隐藏元素均按像素级补丁重绘；通用图层叠在底图上方。</div>
+        </div>
+        <div class="ps-sec">
+          <h4>原稿文字层 <span class="ps-muted" id="psdTextCount"></span></h4>
+          <input class="ps-psd-search" id="psdTextSearch" type="search" placeholder="搜索原稿文案…">
+          <div id="psdTextList"></div>
+        </div>
+        <div class="ps-sec">
+          <h4>原稿组件 <span class="ps-muted" id="psdUnitCount"></span></h4>
+          <input class="ps-psd-search" id="psdUnitSearch" type="search" placeholder="搜索组件…">
+          <div id="psdUnitList"></div>
+        </div>
+      </div>
+
+      <div class="ps-panel" id="panel-complib">
+        <div class="ps-sec">
+          <h4>运营平台组件库 <span class="ps-muted" id="complibCount"></span></h4>
+          <div class="ps-cl-head">
+            <input class="search" id="complibSearch" type="text" placeholder="搜索组件名称 / 标签 / 分类…">
+            <select id="complibGroup"><option value="all">全部分类</option></select>
+            <button class="ps-btn sm" id="complibRefresh" title="刷新组件库">刷新</button>
+          </div>
+          <div class="ps-muted" id="complibStat" style="margin-top:5px">正在加载组件库…</div>
+        </div>
+        <div class="ps-cl-list" id="complibList"></div>
+        <div class="ps-sec">
+          <h4>从画布存入组件库</h4>
+          <div class="ps-row">
+            <label style="width:auto;display:flex;align-items:center;gap:5px"><input type="checkbox" id="complibSaveAll"> 保存整张画布（不勾选则保存当前选中图层）</label>
+          </div>
+          <div class="ps-row"><label>名称</label><input type="text" id="complibSaveName" placeholder="组件名称"></div>
+          <div class="ps-row"><label>分类</label><input type="text" id="complibSaveGroup" list="complibGroupList" placeholder="留空为未分类"></div>
+          <datalist id="complibGroupList"></datalist>
+          <div class="ps-row"><label>标签</label><input type="text" id="complibSaveTags" placeholder="逗号分隔，如：卡片,数据"></div>
+          <div class="ps-row"><label>备注</label><input type="text" id="complibSaveNote" placeholder="备注（可选）"></div>
+          <div class="ps-btns">
+            <button class="ps-btn primary" id="complibSaveBtn">保存到组件库</button>
+          </div>
+          <div class="ps-muted" id="complibSaveStatus" style="margin-top:6px"></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="ps-modal" id="projectsModal">
+  <div class="ps-modal-box">
+    <div class="ps-modal-head">
+      <span>画布项目</span>
+      <button class="ps-btn sm" id="projClose">关闭</button>
+    </div>
+    <div class="ps-modal-body">
+      <div class="ps-btns" style="margin-bottom:10px">
+        <button class="ps-btn primary" id="projNew">新建空白画布</button>
+        <button class="ps-btn" id="projPsd">导入 PSD 文件</button>
+        <button class="ps-btn" id="projImg">导入图片（JPG/PNG 等）</button>
+        <button class="ps-btn" id="projImport">导入工程 JSON</button>
+        <input type="file" id="psdFileInput" accept=".psd,.psb,image/vnd.adobe.photoshop" style="display:none">
+        <input type="file" id="projImageInput" accept=".png,.jpg,.jpeg,.webp,.gif,.bmp,.svg,.avif,image/*" style="display:none">
+        <input type="file" id="projImportFile" accept="application/json,.json" style="display:none">
+      </div>
+      <div id="projList"></div>
+    </div>
+  </div>
+</div>
+
+<div class="ps-modal" id="exportModal">
+  <div class="ps-modal-box" style="width:420px">
+    <div class="ps-modal-head"><span>导出</span><button class="ps-btn sm" id="exportClose">关闭</button></div>
+    <div class="ps-modal-body">
+      <div class="ps-field-row"><label>格式</label>
+        <select id="exportFormat">
+          <option value="png">PNG（透明/无损）</option>
+          <option value="jpeg">JPG（高质量）</option>
+        </select>
+      </div>
+      <div class="ps-field-row"><label>倍率</label>
+        <select id="exportScale">
+          <option value="1">1x 原尺寸</option>
+          <option value="0.5">0.5x</option>
+          <option value="2">2x</option>
+        </select>
+      </div>
+      <div class="ps-muted" id="exportInfo"></div>
+    </div>
+    <div class="ps-modal-foot">
+      <button class="ps-btn" id="exportJson">导出工程 JSON</button>
+      <button class="ps-btn primary" id="exportDo">导出图片</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="imageFileInput" accept="image/*" style="display:none">
+<div class="ps-toast" id="toast"></div>
+
+<script src="/atelier/api.js?v=14"></script>
+<script src="/vendor/ag-psd.js?v=1"></script>
+<script src="/pscanvas/ps-core.js?v=6"></script>
+<script src="/pscanvas/ps-render.js?v=6"></script>
+<script src="/pscanvas/ps-ai.js?v=2"></script>
+<script src="/pscanvas/ps-app.js?v=9"></script>
+<script src="/push/bind.js?v=36"></script>
+<script src="/pscanvas/ps-props.js?v=8"></script>
+<script src="/pscanvas/ps-fontwarn.js?v=1"></script>
+<script src="/pscanvas/ps-replicate.js?v=1"></script>
+<script src="/pscanvas/ps-interact.js?v=8"></script>
+<script src="/pscanvas/ps-complib.js?v=3"></script>
+<script src="/pscanvas/ps-import.js?v=8"></script>
+<script src="/pscanvas/ps-wind.js?v=1"></script>
+<script src="/pscanvas/ps-workbench.js?v=1"></script>
+</body>
+</html>

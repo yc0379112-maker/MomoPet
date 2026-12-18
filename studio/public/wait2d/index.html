@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>等待画面 · 2D 版</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="./wait2d.css">
+<style>
+  body{ margin:0; background:#EEF2F7; font:13px/1.5 "Microsoft YaHei",system-ui,sans-serif; color:#243a5e; }
+  .bar{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:12px 16px; background:#fff; border-bottom:1px solid #dfe5ee; }
+  .bar b{ font-size:13px; margin-right:4px; }
+  .bar button{ padding:5px 12px; border:1px solid #c9d5e6; border-radius:7px; background:#fff; font:inherit; cursor:pointer; }
+  .bar button.on{ background:#2f66f5; border-color:#2f66f5; color:#fff; }
+  .bar label{ display:inline-flex; align-items:center; gap:5px; }
+  .grid{ display:flex; flex-wrap:wrap; gap:16px; padding:16px; align-items:flex-start; }
+  .case{ background:#fff; border:1px solid #dfe5ee; border-radius:10px; padding:10px; }
+  .case h3{ margin:0 0 8px; font-size:12px; font-weight:700; color:#5b6b85; }
+  /* 宿主 1：蓝底工坊结果区（冷蓝渐变） */
+  .case .host{ background:radial-gradient(120% 90% at 50% 0%, rgba(22,119,255,.06), transparent 55%), linear-gradient(180deg,#f7f9fc,#eef2f8); }
+  /* 宿主 2：组件工坊画布遮罩（半透明冷白） */
+  .case .host.is-mask{ background:#f6f9fd; }
+  /* 宿主 3：纯白面板 */
+  .case .host.is-plain{ background:#fff; }
+  .readout{ padding:0 16px 14px; font-size:12px; color:#5b6b85; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <b>阶段</b>
+  <button data-stage="0">0 熟睡中</button>
+  <button data-stage="1">1 慢慢醒来</button>
+  <button data-stage="2">2 伸个懒腰</button>
+  <button data-stage="3">3 醒啦</button>
+  <button data-auto="1">自动播放</button>
+  <span style="width:12px"></span>
+  <label>进度 <input type="range" id="p" min="0" max="100" value="0"></label>
+  <span style="width:12px"></span>
+  <b>副行</b>
+  <button data-hint="0">无</button>
+  <button data-hint="1">已等待 12 秒</button>
+</div>
+<div class="grid" id="grid"></div>
+<div class="readout" id="readout"></div>
+
+<script src="./cat-data.js"></script>
+<script src="./wait2d.js"></script>
+<script>
+/* 三种真实容器尺寸（从工作台实测）：
+   生成区 resultBody 904×420 / 组件工坊画布 800×759 / 1280×939 / 太矮 640×150 */
+const CASES = [
+  { name: '生成区 904×420（宽扁）', w: 904, h: 420, cls: 'is-plain' },
+  { name: '画布 800×759（近方）',   w: 800, h: 759, cls: 'is-mask' },
+  { name: '画布 1280×939（宽屏）',  w: 1280, h: 939, cls: 'is-mask' },
+  { name: '画布 640×579（小窗）',   w: 640, h: 579, cls: 'is-mask' },
+  { name: '太矮 640×150',          w: 640, h: 150, cls: 'is-plain' }
+];
+
+const grid = document.getElementById('grid');
+const readout = document.getElementById('readout');
+const q = new URLSearchParams(location.search);
+const pinned = q.has('stage') || q.has('p');
+
+const mounts = CASES.map(c => {
+  const box = document.createElement('div');
+  box.className = 'case';
+  box.innerHTML = '<h3>' + c.name + '</h3>';
+  const host = document.createElement('div');
+  host.className = 'host ' + c.cls;
+  host.style.width = c.w + 'px';
+  host.style.height = c.h + 'px';
+  box.appendChild(host);
+  grid.appendChild(box);
+  const w = Wait2D.mount(host, {
+    base: '.',
+    auto: false,
+    static: pinned,
+    message: '正在生成…',
+    doneMessage: '已就绪'
+  });
+  return { c, w, host };
+});
+
+function report(){
+  readout.textContent = mounts.map(m => {
+    const art = m.host.querySelector('.w2d-art');
+    /* 关键自检：只有一只猫 —— 画框里只有一个 svg，没有并排的状态图 */
+    const cats = m.host.querySelectorAll('.w2d-art svg');
+    const imgs = m.host.querySelectorAll('.w2d-art img');
+    return m.c.name + ' → layout=' + (m.w.layout || '(未测)') +
+      '  art=' + art.offsetWidth + '×' + art.offsetHeight +
+      '  stage=' + m.w.stage +
+      '  猫=' + cats.length + (imgs.length ? '  位图=' + imgs.length + '(应为 0)' : '');
+  }).join('  |  ');
+}
+
+function applyStage(k){ mounts.forEach(m => m.w.setStage(k)); report(); }
+function applyProgress(p){ mounts.forEach(m => m.w.setProgress(p)); report(); }
+function applyHint(t){ mounts.forEach(m => m.w.setHint(t)); report(); }
+
+document.querySelectorAll('[data-stage]').forEach(b => b.onclick = () => applyStage(+b.dataset.stage));
+document.querySelectorAll('[data-hint]').forEach(b => b.onclick = () => applyHint(b.dataset.hint === '1' ? '已等待 12 秒 · 通常 40–120 秒' : ''));
+document.querySelector('[data-auto]').onclick = () => {
+  mounts.forEach(m => { m.w.setStatic(false); m.w.start(); });
+};
+document.getElementById('p').oninput = e => applyProgress(+e.target.value / 100);
+
+if (q.has('hint')) applyHint(q.get('hint'));
+if (q.has('stage')) applyStage(+q.get('stage'));
+else if (q.has('p')) applyProgress(+q.get('p'));
+else applyStage(0);
+
+setTimeout(report, 60);
+window.addEventListener('resize', () => setTimeout(report, 60));
+</script>
+</body>
+</html>

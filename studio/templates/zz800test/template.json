@@ -1,0 +1,81 @@
+{
+  "name": "博道中证800指数增强留存模板",
+  "target": "中证800",
+  "product": "博道中证800指数增强",
+  "windcode": "",
+  "sector": "",
+  "status": "missing",
+  "floors": {
+    "floor1Pattern": "近况分析 近期{标的}为何震荡？",
+    "floor2Pattern": "后市展望 是否会继续调整？",
+    "floor3Pattern": "看好{标的}的两大理由"
+  },
+  "riskPreset": "index",
+  "riskText": "风险提示：基金有风险，投资须谨慎。以上内容不构成投资建议。",
+  "sourceSuffix": "数据来源：wind，统计区间…",
+  "circles": {
+    "common": {
+      "label": "通用留存",
+      "tone": "",
+      "actionTitle": "您可以怎么做？",
+      "actionTemplate": "保持定投节奏，用时间摊薄成本。"
+    },
+    "short": {
+      "label": "短期赎回（<3月，高危未卖）",
+      "tone": "先稳情绪，再给不急着卖的依据",
+      "actionTitle": "您可以怎么做？",
+      "actionTemplate": ""
+    },
+    "midBreakeven": {
+      "label": "中期回本（3-12月，微亏转盈）",
+      "tone": "强调成本已被摊薄，避免刚回本就卖",
+      "actionTitle": "您可以怎么做？",
+      "actionTemplate": ""
+    },
+    "midProfit": {
+      "label": "中期兑现（3-12月，正收益扩大）",
+      "tone": "给继续持有与分批兑现的边界",
+      "actionTitle": "您可以怎么做？",
+      "actionTemplate": ""
+    },
+    "long": {
+      "label": "长期解套（>12月，盈利回暖）",
+      "tone": "强调长期逻辑与解套后的持有价值",
+      "actionTitle": "您可以怎么做？",
+      "actionTemplate": ""
+    },
+    "sellClick": {
+      "label": "点击卖出（7天内点过卖出）",
+      "tone": "低阻力动作，先降低一次性卖出冲动",
+      "actionTitle": "您可以怎么做？",
+      "actionTemplate": ""
+    }
+  },
+  "note": "二次保存",
+  "sourceFile": "",
+  "raw": "留存配置底稿-博道中证800指数增强\n主标题\n中证800为何横盘？\n简要说明\n估值回归合理区间，盈利端仍在修复，短期震荡不改中期配置价值。\n页面四角文案\n左侧上方：宽基底仓  右侧上方：估值合理\n左侧下方：盈利修复  右侧下方：震荡布局\n近况分析 近期中证800为何震荡？\n后市展望 是否会继续调整？\n看好中证800的两大理由\n您可以怎么做？\n保持定投节奏，用时间摊薄成本。\n风险提示\n风险提示：基金有风险，投资须谨慎。以上内容不构成投资建议。",
+  "mainTitle": "中证800为何横盘？",
+  "summary": "估值回归合理区间，盈利端仍在修复，短期震荡不改中期配置价值。",
+  "tags": {
+    "lt": "宽基底仓",
+    "lb": "",
+    "rt": "估值合理",
+    "rb": ""
+  },
+  "actionTitle": "您可以怎么做？",
+  "actionText": "保持定投节奏，用时间摊薄成本。",
+  "limits": {
+    "mainTitle": 15,
+    "summary": 56,
+    "tag": 4
+  },
+  "counts": {
+    "floor1Min": 2,
+    "floor2Min": 1,
+    "floor3": 2
+  },
+  "id": "zz800test",
+  "version": 2,
+  "createdAt": "2026-11-03 13:44",
+  "updatedAt": "2026-11-03 13:44"
+}

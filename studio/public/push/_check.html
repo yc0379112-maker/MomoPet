@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>push check</title>
+<link rel="stylesheet" href="/push/push.css?v=24">
+<style>
+  body { margin: 0; padding: 40px 0; background: #EDF0F5; }
+  #stage { width: 1080px; margin: 0 auto; }
+  #stage .push-floor { margin-bottom: 28px; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+window.__errs = [];
+window.onerror = function (m, s, l, c) { window.__errs.push(m + ' @ ' + (s || '').split('/').pop() + ':' + l + ':' + c); };
+</script>
+<script src="/vendor/echarts.min.js"></script>
+<script src="/push/tpl.js?v=8"></script>
+<script src="/push/render.js?v=29"></script>
+<script>
+window.onerror = function (m, s, l, c) {
+  var d = document.createElement('pre');
+  d.style.cssText = 'color:#C00;font-size:18px;padding:20px;white-space:pre-wrap';
+  d.textContent = 'ERROR: ' + m + ' @ ' + l + ':' + c;
+  document.body.appendChild(d);
+};
+if (!window.PushTpl || !window.PushRender) {
+  var p = document.createElement('pre');
+  p.style.cssText = 'color:#C00;font-size:18px;padding:20px;white-space:pre-wrap';
+  p.textContent = 'LOAD FAIL PushTpl=' + typeof window.PushTpl + ' PushRender=' + typeof window.PushRender +
+    '\nerrs=' + JSON.stringify(window.__errs);
+  document.body.appendChild(p);
+}
+var T = window.PushTpl, R = window.PushRender;
+var cases = [
+  ['chart-donut', {
+    title: '中证500|行业分布',
+    rows: [{ name: '制造', value: 46 }, { name: '周期', value: 32 }, { name: '其他', value: 22 }],
+    callouts: [
+      { side: 'left', t: '新质生产力行业', s: '景气爆发', d: '电子、电力、通信 医药等' },
+      { side: 'right', t: '顺周期行业', s: '随PPI复苏', d: '有色、化工等' }
+    ],
+    h: 520
+  }],
+  ['chart-radar', {
+    title: '第三楼层|指数画像',
+    dims: '上涨速度/企业盈利增速/抗跌能力',
+    rows: [
+      { name: '中证500', value: '82/74/58' },
+      { name: '中证1000', value: '90/66/44' },
+      { name: '沪深300', value: '52/80/76' }
+    ],
+    h: 560
+  }],
+  ['table-ck', {
+    title: '三大宽基指数累计归母净利润同比增速',
+    head: '累计归母净利润同比增速|中证1000|沪深300|中证500',
+    rows: [
+      { k: '2026年一季度（一季报）', vals: ['4.91%', '5.44%', '26.39%'] },
+      { k: '2026年二季度（中报）', vals: ['14.13%', '14.93%', '21.93%'] },
+      { k: '2026年三季度（三季报）', vals: ['7.48%', '3.48%', '14.75%'] }
+    ],
+    note: '口径：指数成分股整体法加总、合并报表、归属母公司股东的净利润；同比 = 本期累计 ÷ 上年同期累计 − 1。\n区间：Q1 为 2026.1.1–2026.3.31，Q2 为 2026.1.1–2026.6.30，Q3 为 2026.1.1–2026.9.30。数据来源：Wind。'
+  }],
+  ['chart-bar', {
+    title: '中证500|净利增速领跑A股',
+    unit: '%',
+    series: ['中证500', '沪深300', '上证指数'],
+    rows: [
+      { name: '2022', values: [1.2, 5.4, 3.1], note: '' },
+      { name: '2023', values: [-15.6, 2.2, -2.4], note: '' },
+      { name: '2024E', values: [6.4, 8.1, 5.2], note: '' }
+    ],
+    cols_note: '2022|年报\n2023|出清低点\n2024E|预测',
+    horizontal: 0, style: '', tri: '', colors: [], h: 560
+  }],
+  ['kpi-circle-3', {
+    items: [
+      { v: '12.6', u: '亿', l: '样本公司数' },
+      { v: '38', u: '%', l: '制造业占比' },
+      { v: '9.4', u: '%', l: '研发强度' }
+    ]
+  }],
+  ['kpi-bar-3', {
+    items: [
+      { l: '专精特新', v: '182', u: '家' },
+      { l: '高新技术', v: '406', u: '家' },
+      { l: '单项冠军', v: '37', u: '家' }
+    ]
+  }],
+  ['chart-bar', {
+    title: '盈利轨迹|由出清低点走向修复',
+    unit: '%',
+    series: ['归母净利润增速'],
+    rows: [
+      { name: '2021', values: [24.3], note: '' },
+      { name: '2022', values: [-2.1], note: '' },
+      { name: '2023', values: [-15.6], note: '出清低点' },
+      { name: '2025E', values: [18.2], note: '预测' },
+      { name: '2026E', values: [41.5], note: '预测' }
+    ],
+    style: 'label', horizontal: 0, h: 520
+  }],
+  ['chart-bar', {
+    title: '行业贡献排行TOP10',
+    unit: '贡献点',
+    tri: 1,
+    style: 'grid',
+    series: ['贡献点'],
+    rows: [
+      { name: '通信', values: [612] },
+      { name: '电子', values: [568] },
+      { name: '银行', values: [104] },
+      { name: '煤炭', values: [98] },
+      { name: '传媒', values: [72] },
+      { name: '有色金属', values: [68] },
+      { name: '电力及公用事业', values: [61] },
+      { name: '石油石化', values: [58] },
+      { name: '家电', values: [34] },
+      { name: '非银行金融', values: [26] }
+    ],
+    horizontal: 0, h: 620
+  }],
+  ['chart-radar', {
+    title: '',
+    dims: '上涨速度/企业盈利增速/抗跌能力',
+    rows: [
+      { name: '中证500', value: '82/74/58' },
+      { name: '中证1000', value: '90/66/44' },
+      { name: '沪深300', value: '52/80/76' }
+    ],
+    h: 700
+  }]
+];
+var doc = { floors: cases.map(function (c, i) {
+  return { id: 'f' + i, tpl: 'floor-card', blocks: [{ id: 'b' + i, tpl: c[0], content: c[1], span: 100 }] };
+}) };
+var only = (location.search.match(/one=(\d+)/) || [])[1];
+if (only != null) {
+  var pick = cases[Number(only)];
+  doc = { floors: [{ id: 'f0', tpl: 'floor-card', blocks: [{ id: 'b0', tpl: pick[0], content: pick[1], span: 100 }] }] };
+}
+R.renderPage(document.getElementById('stage'), doc, { editing: false });
+setTimeout(function () { R.resizeCharts(); }, 60);
+</script>
+</body>
+</html>

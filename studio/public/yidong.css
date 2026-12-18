@@ -1,0 +1,536 @@
+/* ============================================================
+   业务四：异动 —— 今日异动 / 后市观点 图片排版与导出
+   所有规则均以 #view-yidong 作用域，避免与做持营全局样式串漏
+   视觉走 street.css 的 Material 令牌（--m-* / --card / --ink / --accent …）
+   ============================================================ */
+#view-yidong{
+  /* 画布（导出图片本身）沿用的文字色，保持成图观感不变 */
+  --yd-ink:#16233e;
+  --yd-ink-2:#33425f;
+  --yd-blue: var(--accent);
+  --yd-blue-2: var(--accent);
+  --yd-line: var(--line-2);
+  padding: var(--m-space-6) var(--m-space-6) 48px;
+}
+#view-yidong *{ box-sizing:border-box; }
+
+#view-yidong .yd-wrap{
+  display:flex; flex-direction:column; gap: var(--m-space-6);
+  max-width:1560px; margin:0 auto;
+}
+
+/* ---------- 顶部说明 ---------- */
+#view-yidong .yd-hero{
+  display:flex; align-items:center; justify-content:space-between; gap: var(--m-space-4);
+  padding: var(--m-space-4) var(--m-space-6);
+  background: var(--card);
+  border:1px solid var(--line-2);
+  border-radius: var(--m-radius);
+  box-shadow: var(--m-shadow-1);
+}
+#view-yidong .yd-hero-txt{ display:flex; flex-direction:column; gap: var(--m-space-1); min-width:0; }
+#view-yidong .yd-hero-txt b{ font-size: var(--m-title); font-weight:600; line-height:1.4; color: var(--ink); }
+#view-yidong .yd-hero-txt span{ font-size: var(--m-body); color: var(--ink-3); line-height:1.6; }
+#view-yidong .yd-hero-tip{
+  flex:none; display:inline-flex; align-items:center; gap: var(--m-space-1);
+  padding: 6px var(--m-space-4);
+  font-size: var(--m-label); line-height:1.5; color: var(--ink-2); white-space:nowrap;
+  background: var(--card-3); border:1px solid transparent; border-radius: var(--m-radius-pill);
+}
+#view-yidong .yd-hero-tip b{ color: var(--ink); font-weight:600; font-variant-numeric:tabular-nums; }
+
+/* ---------- 两栏布局 ---------- */
+#view-yidong .yd-grid{
+  display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap: var(--m-space-6); align-items:start;
+}
+@media (max-width:1180px){ #view-yidong .yd-grid{ grid-template-columns:minmax(0,1fr); } }
+
+/* ---------- 模块卡片 ---------- */
+#view-yidong .yd-module{
+  display:flex; flex-direction:column; min-width:0;
+  padding: var(--m-space-5);
+  background: var(--card);
+  border:1px solid var(--line-2);
+  border-radius: var(--m-radius);
+  box-shadow: var(--m-shadow-1);
+}
+#view-yidong .yd-module-head{ margin-bottom: var(--m-space-4); }
+#view-yidong .yd-module-head h2{
+  display:flex; align-items:center; gap: var(--m-space-2);
+  margin:0 0 var(--m-space-1);
+  font-size: var(--m-section); font-weight:600; line-height:1.5; color: var(--ink);
+}
+#view-yidong .yd-module-head h2::before{ display:none; content:none; }
+#view-yidong .yd-module-hint{ margin:0; font-size: var(--m-label); color: var(--ink-3); line-height:1.6; }
+
+/* ---------- 文本域 ---------- */
+#view-yidong .yd-input{
+  display:block; width:100%; min-height:120px; resize:none;
+  padding: var(--m-space-3) var(--m-space-4);
+  border:1px solid var(--line); border-radius: var(--m-radius-sm);
+  background: var(--card); color: var(--ink);
+  font-family:inherit; font-size: var(--m-body); line-height:1.7;
+  outline:none;
+  transition: border-color .15s, box-shadow .15s, background .15s;
+}
+#view-yidong .yd-input::placeholder{ color: var(--ink-4); }
+#view-yidong .yd-input:focus{ border-color: var(--accent); box-shadow: var(--ring); }
+
+/* 纯文字记录区（不渲染到图片） */
+#view-yidong .yd-input-note{
+  min-height:96px;
+  background: var(--card-2);
+  border:1px dashed var(--line);
+  color: var(--ink-2);
+  font-size: var(--m-label); line-height:1.7;
+}
+#view-yidong .yd-input-note:focus{
+  border-color: var(--accent); border-style:solid;
+  background: var(--card);
+  box-shadow: var(--ring) !important;
+}
+
+/* 图片文案小标题 */
+#view-yidong .yd-sub{
+  display:flex; align-items:baseline; flex-wrap:wrap; gap: var(--m-space-2);
+  margin: var(--m-space-5) 0 var(--m-space-2);
+}
+#view-yidong .yd-sub-label{ font-size: var(--m-body); font-weight:600; color: var(--ink); line-height:1.5; }
+#view-yidong .yd-sub-tip{ font-size: var(--m-label); color: var(--ink-3); line-height:1.6; }
+
+/* ---------- 工具栏 ---------- */
+#view-yidong .yd-toolbar{
+  display:flex; align-items:center; gap: var(--m-space-2);
+  margin: var(--m-space-3) 0 var(--m-space-4);
+}
+#view-yidong .yd-count{ margin-right:auto; font-size: var(--m-label); color: var(--ink-3); font-variant-numeric:tabular-nums; }
+#view-yidong .yd-btn{
+  display:inline-flex; align-items:center; justify-content:center;
+  min-height:32px; padding: 0 var(--m-space-4);
+  border:1px solid transparent; border-radius: var(--m-radius-sm);
+  font-family:inherit; font-size: var(--m-body); font-weight:500; line-height:1.2;
+  white-space:nowrap; cursor:pointer;
+  transition: background .15s, border-color .15s, color .15s, box-shadow .15s;
+}
+#view-yidong .yd-btn:active{ transform: translateY(1px); }
+#view-yidong .yd-btn:focus-visible{ outline:none; box-shadow: var(--ring); }
+#view-yidong .yd-btn-primary{
+  background-color: var(--accent);
+  background-image: none !important;
+  color: var(--accent-ink);
+  font-weight:600;
+  box-shadow: var(--m-shadow-1) !important;
+}
+#view-yidong .yd-btn-primary:hover{
+  background-color: var(--accent-2);
+  box-shadow: var(--m-shadow-2) !important;
+}
+#view-yidong .yd-btn-ghost{ color: var(--ink-2); background:transparent; border-color:transparent; }
+#view-yidong .yd-btn-ghost:hover{ background: var(--card-3); color: var(--ink); }
+
+/* ---------- 预览舞台（等比缩放） ---------- */
+#view-yidong .yd-preview{
+  overflow:hidden;
+  border:1px solid var(--line-2);
+  border-radius: var(--m-radius);
+  background: var(--card-3);
+  box-shadow: var(--m-shadow-1);
+}
+#view-yidong .yd-stage{ position:relative; width:100%; aspect-ratio:662 / 436; overflow:hidden; }
+#view-yidong .yd-canvas{
+  position:absolute; top:0; left:0; width:662px; height:436px;
+  transform-origin:top left;
+}
+
+/* ---------- 画布视觉（导出成图本身，保持原样） ---------- */
+#view-yidong .yd-canvas{
+  /* 画布是导出成图本身：文字色固定为浅底深字，不跟随皮肤切换 */
+  --yd-ink:#16233e;
+  --yd-ink-2:#33425f;
+  overflow:hidden; color:var(--yd-ink);
+  font-family:"PingFang SC","Microsoft YaHei","HarmonyOS Sans SC","阿里巴巴普惠体 2.0","Segoe UI",system-ui,sans-serif;
+  background:#ffffff;
+}
+#view-yidong .ydcv-blob{ display:none; }
+#view-yidong .ydcv-blob-1{
+  width:210px; height:210px; top:-92px; left:-80px;
+  background:radial-gradient(circle at 62% 62%, rgba(138,180,255,.22) 0%, rgba(138,180,255,0) 70%);
+}
+#view-yidong .ydcv-blob-2{
+  width:285px; height:200px; bottom:-118px; left:-68px;
+  background:radial-gradient(circle at 45% 55%, rgba(150,192,255,.16) 0%, rgba(150,192,255,0) 70%);
+}
+#view-yidong .ydcv-blob-3{
+  width:210px; height:210px; bottom:-92px; right:-80px;
+  background:radial-gradient(circle at 50% 50%, rgba(165,198,255,.15) 0%, rgba(165,198,255,0) 70%);
+}
+#view-yidong .ydcv-card{
+  position:absolute; inset:18px; overflow:hidden;
+  display:flex; align-items:center;
+  padding:28px 34px;
+  background:#fff; border-radius:18px;
+  box-shadow:none;
+}
+#view-yidong .ydcv-card.is-top{ align-items:flex-start; }
+#view-yidong .ydcv-card.is-bottom{ align-items:flex-end; }
+#view-yidong .ydcv-content{ width:100%; font-size:20px; line-height:1.55; }
+
+/* ---------- 空态 ---------- */
+#view-yidong .ydcv-empty{
+  display:flex; align-items:center; justify-content:center;
+  min-height:240px; color:#9fb0c9; font-size:1em; text-align:center;
+}
+
+/* ---------- 条目式（今天发生了什么） ---------- */
+#view-yidong .ydcv-list{ display:flex; flex-direction:column; }
+#view-yidong .ydcv-item-head{ display:flex; align-items:center; gap:.55em; }
+#view-yidong .ydcv-num{
+  flex:none; width:1.85em; height:1.85em; border-radius:50%;
+  display:inline-flex; align-items:center; justify-content:center;
+  font-size:1em; font-weight:700; color:#fff;
+  background:linear-gradient(150deg,#5b9dfb,#2b6cf0);
+  box-shadow:0 .22em .55em -.25em rgba(43,108,240,.85);
+}
+#view-yidong .ydcv-bar{
+  flex:none; width:.16em; height:1.5em; border-radius:2px;
+  background:linear-gradient(#8fb8f8,#2b6cf0);
+}
+#view-yidong .ydcv-title{ font-size:1em; font-weight:700; line-height:1.5; color:var(--yd-ink); }
+#view-yidong .ydcv-body{
+  margin:.5em 0 0; padding-left:3.1em;
+  font-size:1em; line-height:var(--yd-lh,1.9); color:var(--yd-ink-2);
+  text-align:justify; text-justify:inter-ideograph;
+}
+#view-yidong .ydcv-sep{
+  height:2px; margin:1em 0; border-radius:2px;
+  background:linear-gradient(90deg,#2b6cf0 0%,#7fb0f7 20%,#d9e6f8 58%,rgba(217,230,248,0) 100%);
+}
+
+/* ---------- 单段结论（后市怎么看） ---------- */
+#view-yidong .ydcv-outlook{ display:flex; align-items:flex-start; gap:.55em; }
+#view-yidong .ydcv-dot{
+  flex:none; width:1.45em; height:1.45em; border-radius:50%; margin-top:.28em;
+  background:linear-gradient(150deg,#5b9dfb,#2b6cf0);
+  box-shadow:0 .22em .55em -.28em rgba(43,108,240,.8);
+}
+#view-yidong .ydcv-outlook .ydcv-bar{ height:1.45em; margin-top:.12em; }
+#view-yidong .ydcv-outlook-text{ margin:0; font-size:1em; line-height:var(--yd-lh,1.95); color:#2a3a58; text-align:justify; text-justify:inter-ideograph; }
+
+/* ---------- 排版微调工具条 ---------- */
+#view-yidong .yd-layout{
+  display:flex; align-items:center; flex-wrap:wrap; gap: var(--m-space-2) var(--m-space-4);
+  margin-top: var(--m-space-4); padding: var(--m-space-3) var(--m-space-4);
+  background: var(--card-2); border:1px solid var(--line-2); border-radius: var(--m-radius-sm);
+  font-size: var(--m-label); color: var(--ink-2);
+}
+#view-yidong .yd-layout-title{
+  font-size: var(--m-label); font-weight:600; color: var(--ink-2);
+  padding-right: var(--m-space-3); border-right:1px solid var(--line-2);
+}
+#view-yidong .yd-field{ display:inline-flex; align-items:center; gap: var(--m-space-2); min-width:0; }
+#view-yidong .yd-field > span{ color: var(--ink-3); white-space:nowrap; }
+#view-yidong .yd-field-val{
+  min-width:44px; font-size: var(--m-label); font-weight:600; color: var(--accent);
+  font-variant-numeric:tabular-nums;
+}
+#view-yidong .yd-num{
+  width:56px; height:32px; padding: 0 var(--m-space-2);
+  border:1px solid var(--line); border-radius: var(--m-radius-xs);
+  background: var(--card); color: var(--ink);
+  font-size: var(--m-label); font-family:inherit; text-align:right;
+  font-variant-numeric:tabular-nums; -moz-appearance:textfield;
+  outline:none; transition: border-color .15s, box-shadow .15s;
+}
+#view-yidong .yd-num::-webkit-outer-spin-button,
+#view-yidong .yd-num::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+#view-yidong .yd-num:focus{ outline:none; border-color: var(--accent); box-shadow: var(--ring); }
+#view-yidong .yd-range{
+  -webkit-appearance:none; appearance:none;
+  width:96px; height:4px; margin:0; border-radius: var(--m-radius-pill);
+  background: var(--line); outline:none; cursor:pointer;
+}
+#view-yidong .yd-range::-webkit-slider-thumb{
+  -webkit-appearance:none; width:14px; height:14px; border-radius:50%;
+  background-color: var(--accent); background-image:none !important;
+  box-shadow:0 1px 2px rgba(0,0,0,.24) !important; cursor:pointer;
+}
+#view-yidong .yd-range::-moz-range-thumb{
+  width:14px; height:14px; border:none; border-radius:50%;
+  background: var(--accent); cursor:pointer;
+}
+#view-yidong .yd-range:disabled{ opacity:.4; cursor:not-allowed; }
+#view-yidong .yd-check{
+  display:inline-flex; align-items:center; gap:6px;
+  color: var(--ink-2); cursor:pointer; user-select:none;
+}
+#view-yidong .yd-check input{
+  width:14px; height:14px; margin:0; accent-color: var(--accent); cursor:pointer;
+}
+#view-yidong .yd-seg{ display:inline-flex; padding:2px; background: var(--card-3); border-radius: var(--m-radius-pill); }
+#view-yidong .yd-seg button{
+  border:none; cursor:pointer; font-family:inherit; font-size: var(--m-label); font-weight:500;
+  color: var(--ink-3); background:transparent; padding: 4px 12px; border-radius: var(--m-radius-pill);
+  transition: background .15s, color .15s, box-shadow .15s;
+}
+#view-yidong .yd-seg button:hover{ color: var(--ink); }
+#view-yidong .yd-seg button.on{
+  background: var(--card); color: var(--accent); font-weight:600;
+  box-shadow: var(--m-shadow-1) !important;
+}
+
+/* ---------- 响应式 ---------- */
+@media (max-width:960px){
+  #view-yidong{ padding: var(--m-space-4) var(--m-space-4) var(--m-space-8); }
+  #view-yidong .yd-hero{
+    flex-direction:column; align-items:flex-start; gap: var(--m-space-3);
+    padding: var(--m-space-4);
+  }
+  #view-yidong .yd-hero-tip{ white-space:normal; }
+  #view-yidong .yd-module{ padding: var(--m-space-4); }
+}
+
+/* ============================================================
+   异动点评 · 版式重做追加层（仅 #view-yidong 视觉 / 排版）
+   只追加覆盖：不改 DOM / id / class 契约；颜色只用皮肤变量与 --m-* 令牌
+   不触碰 .yd-canvas / .ydcv-* / .yd-layout（导出成图相关）
+   ============================================================ */
+
+/* 1) 页头：标题 24px / 描述 14px 限宽 900px / 尺寸胶囊 32px */
+html[data-street="1"][data-street-skin] #view-yidong .yd-hero{
+  padding: var(--m-space-6) var(--m-space-8);
+  gap: var(--m-space-6);
+}
+html[data-street="1"][data-street-skin] #view-yidong .yd-hero .yd-hero-txt{
+  gap: var(--m-space-2);
+}
+html[data-street="1"][data-street-skin] #view-yidong .yd-hero .yd-hero-txt b{
+  font-size: var(--m-title);
+  font-weight: var(--m-weight-title);
+  line-height: var(--m-lh-tight);
+  letter-spacing: var(--m-track-title);
+  color: var(--ink);
+}
+html[data-street="1"][data-street-skin] #view-yidong .yd-hero .yd-hero-txt span{
+  max-width: 900px;
+  font-size: var(--m-body);
+  line-height: var(--m-lh);
+  color: var(--ink-3);
+}
+html[data-street="1"][data-street-skin] #view-yidong .yd-hero .yd-hero-tip{
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--m-space-1);
+  height: var(--m-space-8);
+  padding: 0 var(--m-space-4);
+  border: 1px solid var(--mod-accent-line);
+  border-radius: var(--m-radius-pill);
+  background: var(--mod-accent-soft);
+  color: var(--ink-2);
+  font-size: var(--m-label);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+html[data-street="1"][data-street-skin] #view-yidong .yd-hero .yd-hero-tip b{
+  color: var(--mod-accent);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 2) 两栏与模块卡：24px 间距 / 24px 内边距 / 顶部 3px 常驻模块渐变条 */
+html[data-street="1"][data-street-skin] #view-yidong .yd-grid{
+  gap: var(--m-space-6);
+}
+html[data-street="1"][data-street-skin] #view-yidong .yd-grid > .yd-module{
+  position: relative;
+  overflow: hidden;
+  padding: var(--m-space-6);
+  border: 1px solid var(--line-2);
+  border-radius: var(--m-radius);
+  background: var(--card);
+  box-shadow: var(--m-shadow-1);
+}
+html[data-street="1"][data-street-skin] #view-yidong .yd-grid > .yd-module::after{
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 3px;
+  border-radius: 0;
+  background: var(--accent-grad);
+  opacity: 1;
+  transform: none;
+  pointer-events: none;
+}
+html[data-street="1"][data-street-skin] #view-yidong .yd-grid > .yd-module .yd-module-head{
+  margin-bottom: var(--m-space-4);
+}
+html[data-street="1"][data-street-skin] #view-yidong .yd-grid > .yd-module .yd-module-head h2{
+  gap: var(--m-space-2);
+  margin: 0 0 var(--m-space-2);
+  color: var(--ink);
+  font-size: var(--m-section);
+  font-weight: var(--m-weight-section);
+  line-height: var(--m-lh-tight);
+  letter-spacing: var(--m-track-title);
+}
+html[data-street="1"][data-street-skin] #view-yidong .yd-grid > .yd-module .yd-module-head h2::before{
+  content: "";
+  display: block;
+  flex: none;
+  width: 4px;
+  height: 18px;
+  border-radius: var(--m-radius-pill);
+  background: var(--accent-grad);
+  box-shadow: var(--mod-shadow);
+}
+html[data-street="1"][data-street-skin] #view-yidong .yd-grid > .yd-module .yd-module-head .yd-module-hint{
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--m-label);
+  line-height: var(--m-lh);
+}
+
+/* 3) 输入区：统一圆角 / 14px 内边距 / 14px 字号 / 120px(随手记 96px) 最小高度 */
+html[data-street="1"][data-street-skin] #view-yidong .yd-grid > .yd-module .yd-input{
+  min-height: 120px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--m-radius-sm);
+  background: var(--card);
+  color: var(--ink);
+  font-size: var(--m-body);
+  line-height: var(--m-lh);
+}
+html[data-street="1"][data-street-skin] #view-yidong .yd-grid > .yd-module .yd-input:focus{
+  border-color: var(--accent);
+  background: var(--card);
+  box-shadow: var(--ring);
+}
+html[data-street="1"][data-street-skin] #view-yidong .yd-grid > .yd-module .yd-input.yd-input-note{
+  min-height: 96px;
+  border: 1px dashed var(--line);
+  background: var(--card-2);
+  color: var(--ink-2);
+}
+html[data-street="1"][data-street-skin] #view-yidong .yd-grid > .yd-module .yd-input.yd-input-note:focus{
+  border-color: var(--accent);
+  border-style: solid;
+  background: var(--card);
+  box-shadow: var(--ring);
+}
+html[data-street="1"][data-street-skin] #view-yidong .yd-grid > .yd-module .yd-sub{
+  margin: var(--m-space-5) 0 var(--m-space-2);
+  gap: var(--m-space-2);
+}
+html[data-street="1"][data-street-skin] #view-yidong .yd-grid > .yd-module .yd-sub .yd-sub-label{
+  color: var(--ink);
+  font-size: var(--m-label);
+  font-weight: var(--m-weight-section);
+  letter-spacing: var(--m-track-label);
+  line-height: var(--m-lh-tight);
+}
+html[data-street="1"][data-street-skin] #view-yidong .yd-grid > .yd-module .yd-sub .yd-sub-tip{
+  color: var(--ink-3);
+  font-size: var(--m-caption);
+  line-height: var(--m-lh);
+}
+/* 4) 工具条：计数 12px 胶囊 / 按钮 36px 高 / 主按钮模块渐变 + 白字 + 带色阴影 */
+html[data-street="1"][data-street-skin] #view-yidong .yd-grid > .yd-module .yd-toolbar{
+  gap: var(--m-space-2);
+  margin: var(--m-space-3) 0 var(--m-space-4);
+}
+html[data-street="1"][data-street-skin] #view-yidong .yd-grid > .yd-module .yd-toolbar .yd-count{
+  display: inline-flex;
+  align-items: center;
+  height: var(--m-space-6);
+  padding: 0 var(--m-space-3);
+  border: 1px solid var(--line-2);
+  border-radius: var(--m-radius-pill);
+  background: var(--card-2);
+  color: var(--ink-3);
+  font-size: var(--m-caption);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+html[data-street="1"][data-street-skin] #view-yidong .yd-grid > .yd-module .yd-toolbar .yd-btn{
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 var(--m-space-4);
+  border: 1px solid transparent;
+  border-radius: var(--m-radius-sm);
+  font-size: var(--m-body);
+  font-weight: 500;
+  line-height: 1;
+}
+html[data-street="1"][data-street-skin] #view-yidong .yd-grid > .yd-module .yd-toolbar .yd-btn-ghost{
+  border-color: var(--line);
+  background: var(--card);
+  color: var(--ink-2);
+}
+html[data-street="1"][data-street-skin] #view-yidong .yd-grid > .yd-module .yd-toolbar .yd-btn-ghost:hover{
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+/* 主按钮：原有规则带 background-image:none !important / box-shadow !important，必须以 !important 压过才能呈现模块渐变与带色阴影 */
+html[data-street="1"][data-street-skin] #view-yidong .yd-grid > .yd-module .yd-toolbar .yd-btn-primary{
+  border-color: transparent;
+  background-color: var(--mod-accent);
+  background-image: var(--mod-grad) !important;
+  color: var(--accent-ink);
+  font-weight: var(--m-weight-section);
+  box-shadow: var(--mod-shadow) !important;
+}
+html[data-street="1"][data-street-skin] #view-yidong .yd-grid > .yd-module .yd-toolbar .yd-btn-primary:hover{
+  background-color: var(--mod-accent);
+  background-image: var(--mod-grad) !important;
+  box-shadow: var(--m-shadow-2), var(--mod-shadow) !important;
+  filter: brightness(1.04);
+}
+
+/* 5) 预览区卡片化：1px 描边 + 圆角 + 36px 高「成图预览」标题条（内部 .yd-canvas / .ydcv-* 未动） */
+html[data-street="1"][data-street-skin] #view-yidong .yd-grid > .yd-module .yd-preview{
+  overflow: hidden;
+  border: 1px solid var(--line-2);
+  border-radius: var(--m-radius);
+  background: var(--card-3);
+  box-shadow: var(--m-shadow-1);
+}
+html[data-street="1"][data-street-skin] #view-yidong .yd-grid > .yd-module .yd-preview::before{
+  content: "成图预览";
+  display: flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 var(--m-space-4);
+  border-bottom: 1px solid var(--line-2);
+  border-left: 3px solid var(--mod-accent);
+  background: var(--card-2);
+  color: var(--ink-3);
+  font-size: var(--m-caption);
+  font-weight: var(--m-weight-section);
+  letter-spacing: var(--m-track-label);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* 小屏适配 */
+@media (max-width: 960px){
+  html[data-street="1"][data-street-skin] #view-yidong .yd-hero{
+    padding: var(--m-space-5);
+  }
+  html[data-street="1"][data-street-skin] #view-yidong .yd-hero .yd-hero-tip{
+    height: auto;
+    min-height: var(--m-space-8);
+    white-space: normal;
+  }
+  html[data-street="1"][data-street-skin] #view-yidong .yd-grid > .yd-module{
+    padding: var(--m-space-4);
+  }
+}

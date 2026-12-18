@@ -1,0 +1,27 @@
+# 运行时配置与凭据（切勿提交）
+/settings.json
+/studio.lock.json
+
+# 依赖与运行数据（仅限本目录根部）
+node_modules/
+/data/
+/studio-data/
+/studio-data-lab/
+/autoop/
+/runs/
+/output/
+/reports/
+
+# 业务数据：留存/首购底稿、社区文章与素材库图片
+/chiying/
+/firstbuy/
+/community/
+/assets/images/
+/assets/thumbs/
+/assets/index.json
+
+# 临时与备份
+.tmp*/
+.backup*/
+*.log
+__tmp_*

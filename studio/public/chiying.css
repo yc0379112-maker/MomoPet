@@ -1,0 +1,1934 @@
+/* ============================================================
+   留存（#view-chiying）与首购（#view-firstbuy）视觉层
+   Google / Material 浅色质感：白底卡片、1px 发丝描边、柔和阴影、充足留白。
+   ------------------------------------------------------------
+   为什么单独一个文件：.fb-* / .tpl-card / .tabs / .panel / .empty
+   这些类名「首购」模块也在用，直接改 style.css 会连带改到别的模块。
+   这里每一条选择器都带 #view-chiying 或 #view-firstbuy 前缀，作用域物理隔离。
+
+   约定：
+     - 几何 / 间距 / 阴影 / 字阶一律走 street.css 的 --m-* 令牌；
+     - 颜色一律走皮肤变量（--bg / --card / --line / --ink / --accent …），不写死色值；
+     - 只改外观与排版，不改 DOM 结构、id/class 契约与交互逻辑。
+   ============================================================ */
+
+/* ---------- 0. 版心与字体 ---------- */
+
+#view-chiying,
+#view-firstbuy { font-family: var(--m-font); }
+
+#view-chiying .fb-wrap,
+#view-firstbuy .fb-wrap {
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: var(--m-space-6) var(--m-space-8) var(--m-space-8);
+}
+
+/* ---------- 1. 页头：留存与首购共用同一套白底卡片 ---------- */
+
+#view-chiying .fb-hero,
+#view-firstbuy .fb-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--m-space-6);
+  flex-wrap: wrap;
+  background: var(--card);
+  background-image: none;
+  border: 1px solid var(--line-2);
+  border-radius: var(--m-radius-lg);
+  box-shadow: var(--m-shadow-1);
+  padding: var(--m-space-6);
+  margin: 0 0 var(--m-space-6);
+  overflow: hidden;
+}
+#view-chiying .fb-hero::before,
+#view-firstbuy .fb-hero::before,
+#view-chiying .fb-hero::after,
+#view-firstbuy .fb-hero::after { content: none; display: none; }
+
+#view-chiying .fb-hero-txt,
+#view-firstbuy .fb-hero-txt { position: relative; flex: 1 1 320px; min-width: 0; }
+
+#view-chiying .fb-hero-txt b,
+#view-firstbuy .fb-hero-txt b {
+  display: block;
+  margin: 0 0 var(--m-space-2);
+  font-size: var(--m-title);
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: var(--ink);
+}
+#view-chiying .fb-hero-txt span,
+#view-firstbuy .fb-hero-txt span {
+  display: block;
+  max-width: 720px;
+  font-size: var(--m-label);
+  line-height: 1.6;
+  color: var(--ink-3);
+}
+
+/* 右侧统计块：一个浅底分段条，块内留足间距，与外层页头卡片边界清晰 */
+#view-chiying .fb-stats,
+#view-firstbuy .fb-stats {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  background: var(--card-2);
+  border: 1px solid var(--line-2);
+  border-radius: var(--m-radius);
+  overflow: hidden;
+}
+#view-chiying .fb-stat,
+#view-firstbuy .fb-stat {
+  min-width: 112px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-1);
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-left: 1px solid var(--line-2);
+  border-radius: 0;
+  box-shadow: none;
+  padding: var(--m-space-3) var(--m-space-5);
+}
+#view-chiying .fb-stat:first-child,
+#view-firstbuy .fb-stat:first-child { border-left: 0; }
+#view-chiying .fb-stat b,
+#view-firstbuy .fb-stat b {
+  display: block;
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: none;
+  -webkit-background-clip: initial;
+  background-clip: initial;
+}
+#view-chiying .fb-stat span,
+#view-firstbuy .fb-stat span {
+  display: block;
+  margin: 0;
+  font-size: var(--m-label);
+  line-height: 1.4;
+  color: var(--ink-3);
+}
+
+/* ---------- 2. 页内页签：分段控件 ---------- */
+
+#view-chiying .tabs {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 0;
+  margin: 0 0 var(--m-space-6);
+  background: transparent;
+  border: 0;
+}
+#view-chiying .tabs-main {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--m-space-1);
+  padding: var(--m-space-1);
+  background: var(--card);
+  border: 1px solid var(--line-2);
+  border-radius: var(--m-radius);
+  box-shadow: var(--m-shadow-1);
+}
+#view-chiying .tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 var(--m-space-4);
+  border: 0;
+  border-bottom: 0;
+  border-radius: var(--m-radius-sm);
+  background: transparent;
+  font-size: var(--m-body);
+  font-weight: 500;
+  color: var(--ink-3);
+  transition: background .16s, color .16s;
+}
+#view-chiying .tabs button:hover { background: var(--card-3); color: var(--ink); }
+#view-chiying .tabs button.on {
+  background: var(--accent-soft);
+  color: var(--accent-fg);
+  font-weight: 600;
+  border-bottom: 0;
+  box-shadow: none;
+}
+
+/* ---------- 3. 面板容器：去掉多余内缩，内容与页头左边缘对齐 ---------- */
+
+#view-chiying .panel { padding: 0; }
+#view-firstbuy .fb-body { padding: 0; }
+
+/* ---------- 4. 工具条：控件统一 36px 高 / 8px 圆角，主按钮唯一 ---------- */
+
+#view-chiying .fb-toolbar,
+#view-firstbuy .fb-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-2);
+  flex-wrap: wrap;
+  padding: var(--m-space-3) var(--m-space-4);
+  margin: 0 0 var(--m-space-6);
+  background: var(--card);
+  border: 1px solid var(--line-2);
+  border-radius: var(--m-radius);
+  box-shadow: var(--m-shadow-1);
+}
+#view-chiying .fb-toolbar input,
+#view-firstbuy .fb-toolbar input {
+  flex: 1 1 240px;
+  min-width: 200px;
+  width: auto;
+  max-width: none;
+  height: 36px;
+  padding: 0 var(--m-space-3);
+  font-size: var(--m-body);
+  font-family: inherit;
+  line-height: normal;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--m-radius-sm);
+  box-sizing: border-box;
+}
+#view-chiying .fb-toolbar select,
+#view-firstbuy .fb-toolbar select {
+  flex: 0 0 180px;
+  width: 180px;
+  height: 36px;
+  padding: 0 var(--m-space-3);
+  font-size: var(--m-body);
+  font-family: inherit;
+  line-height: normal;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--m-radius-sm);
+  box-sizing: border-box;
+}
+#view-chiying .fb-toolbar input:focus,
+#view-firstbuy .fb-toolbar input:focus,
+#view-chiying .fb-toolbar select:focus,
+#view-firstbuy .fb-toolbar select:focus {
+  border-color: var(--accent);
+  box-shadow: var(--ring);
+  background: var(--card);
+}
+
+#view-chiying .fb-toolbar .btn,
+#view-firstbuy .fb-toolbar .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  height: 36px;
+  padding: 0 var(--m-space-4);
+  margin: 0;
+  font-size: var(--m-body);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--ink-2);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--m-radius-sm);
+  box-shadow: none;
+  transition: background .16s, border-color .16s, color .16s;
+}
+#view-chiying .fb-toolbar .btn:hover,
+#view-firstbuy .fb-toolbar .btn:hover {
+  background: var(--card-3);
+  border-color: var(--line);
+  color: var(--ink);
+  box-shadow: none;
+  filter: none;
+}
+/* 筛选组与操作组之间留 16px（gap 8 + 额外 8） */
+#view-chiying .fb-toolbar #btnCyImport,
+#view-firstbuy .fb-toolbar #btnFbImport { margin-left: var(--m-space-2); }
+
+/* 主按钮：两页统一为「导入底稿」，强调色实底 */
+#view-chiying .fb-toolbar #btnCyImport,
+#view-firstbuy .fb-toolbar #btnFbImport {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+#view-chiying .fb-toolbar #btnCyImport:hover,
+#view-firstbuy .fb-toolbar #btnFbImport:hover {
+  background: var(--accent-2);
+  border-color: transparent;
+  color: var(--accent-ink);
+}
+
+/* 图片素材区 / 返回底稿列表：固定次要按钮（JS 若仍挂 .primary 也不抢主按钮） */
+#view-chiying .fb-toolbar #btnCyView,
+#view-chiying .fb-toolbar #btnCyView.btn.primary,
+#view-firstbuy .fb-toolbar #btnFbView,
+#view-firstbuy .fb-toolbar #btnFbView.btn.primary {
+  background: var(--card);
+  color: var(--ink-2);
+  border-color: var(--line);
+  font-weight: 500;
+  box-shadow: none;
+}
+#view-chiying .fb-toolbar #btnCyView:hover,
+#view-firstbuy .fb-toolbar #btnFbView:hover {
+  background: var(--card-3);
+  color: var(--ink);
+  border-color: var(--line);
+  filter: none;
+}
+
+/* ---------- 5. 导入面板 ---------- */
+
+#view-chiying .tpl-import,
+#view-firstbuy .tpl-import {
+  padding: var(--m-space-4) var(--m-space-5);
+  margin: 0 0 var(--m-space-6);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--m-radius);
+  box-shadow: var(--m-shadow-1);
+}
+#view-chiying .tpl-import-head,
+#view-firstbuy .tpl-import-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--m-space-2);
+  margin: 0 0 var(--m-space-3);
+  font-size: var(--m-body);
+  font-weight: 600;
+  color: var(--ink);
+}
+#view-chiying .tpl-import-head span,
+#view-firstbuy .tpl-import-head span {
+  font-size: var(--m-label);
+  font-weight: 400;
+  color: var(--ink-3);
+}
+#view-chiying .tpl-import .row,
+#view-firstbuy .tpl-import .row {
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-2);
+  flex-wrap: wrap;
+  margin: 0 0 var(--m-space-2);
+}
+#view-chiying .tpl-import .file-pick-btn,
+#view-firstbuy .tpl-import .file-pick-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 var(--m-space-4);
+  font-size: var(--m-body);
+  font-weight: 500;
+  line-height: 1;
+  color: var(--ink-2);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--m-radius-sm);
+  box-shadow: none;
+  transform: none;
+}
+#view-chiying .tpl-import .file-pick-btn:hover,
+#view-firstbuy .tpl-import .file-pick-btn:hover {
+  background: var(--card-3);
+  color: var(--ink);
+  border-color: var(--line);
+  transform: none;
+  filter: none;
+  box-shadow: none;
+}
+#view-chiying .tpl-import .file-pick-name,
+#view-firstbuy .tpl-import .file-pick-name {
+  font-size: var(--m-label);
+  color: var(--ink-4);
+}
+#view-chiying .tpl-import .file-pick-name.is-set,
+#view-firstbuy .tpl-import .file-pick-name.is-set { color: var(--ink-2); font-weight: 500; }
+#view-chiying .tpl-import .row .btn,
+#view-firstbuy .tpl-import .row .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  height: 36px;
+  padding: 0 var(--m-space-4);
+  margin: 0;
+  font-size: var(--m-body);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--ink-2);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--m-radius-sm);
+  box-shadow: none;
+}
+#view-chiying .tpl-import .row .btn:hover,
+#view-firstbuy .tpl-import .row .btn:hover {
+  background: var(--card-3);
+  color: var(--ink);
+  border-color: var(--line);
+  filter: none;
+}
+#view-chiying .tpl-import .hint,
+#view-firstbuy .tpl-import .hint {
+  margin: var(--m-space-2) 0 0;
+  font-size: var(--m-label);
+  line-height: 1.6;
+  color: var(--ink-3);
+}
+#view-chiying .tpl-import .hint.err,
+#view-firstbuy .tpl-import .hint.err { color: var(--err); }
+
+/* ---------- 6. 分组标题：强调色竖条 + 15px 标题 + 数量胶囊 ---------- */
+
+#view-chiying .fb-group,
+#view-firstbuy .fb-group { margin: 0 0 var(--m-space-8); }
+
+#view-chiying .fb-group-head,
+#view-firstbuy .fb-group-head {
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-2);
+  margin: 0 0 var(--m-space-4);
+  padding: 0 0 var(--m-space-2);
+  border-bottom: 1px solid var(--line-2);
+}
+#view-chiying .fb-group-head::before,
+#view-firstbuy .fb-group-head::before {
+  content: "";
+  flex: none;
+  width: 4px;
+  height: 16px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+#view-chiying .fb-group-head b,
+#view-firstbuy .fb-group-head b {
+  font-size: var(--m-section);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink);
+}
+#view-chiying .fb-group-head span,
+#view-firstbuy .fb-group-head span {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--m-space-2);
+  font-size: var(--m-label);
+  line-height: 1.5;
+  color: var(--ink-3);
+  background: var(--card-3);
+  border-radius: var(--m-radius-pill);
+}
+
+/* ---------- 7. 底稿卡片：网格排满可用宽度，桌面每行最多 4 张 ---------- */
+
+#view-chiying .tpl-list,
+#view-firstbuy .tpl-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: var(--m-space-4);
+  margin: 0;
+}
+#view-chiying .tpl-card,
+#view-firstbuy .tpl-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+  min-width: 0;
+  padding: var(--m-space-4);
+  background: var(--card);
+  border: 1px solid var(--line-2);
+  border-radius: var(--m-radius);
+  box-shadow: var(--m-shadow-1);
+  cursor: pointer;
+  transition: border-color .16s, box-shadow .16s, background .16s;
+}
+#view-chiying .tpl-card:hover,
+#view-firstbuy .tpl-card:hover {
+  transform: none;
+  border-color: var(--accent-line);
+  box-shadow: var(--m-shadow-2);
+}
+#view-chiying .tpl-card.is-sel,
+#view-firstbuy .tpl-card.is-sel {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: var(--m-shadow-1);
+}
+#view-chiying .tpl-card-top,
+#view-firstbuy .tpl-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--m-space-2);
+}
+#view-chiying .tpl-card-top b,
+#view-firstbuy .tpl-card-top b {
+  min-width: 0;
+  font-size: var(--m-section);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#view-chiying .tpl-status,
+#view-firstbuy .tpl-status {
+  flex: none;
+  padding: 2px var(--m-space-2);
+  font-size: var(--m-label);
+  font-weight: 600;
+  line-height: 1.5;
+  border-radius: var(--m-radius-pill);
+  white-space: nowrap;
+}
+#view-chiying .tpl-status.ready,
+#view-firstbuy .tpl-status.ready { color: var(--ok); background: var(--ok-soft); }
+#view-chiying .tpl-status.draft,
+#view-firstbuy .tpl-status.draft { color: var(--warn); background: var(--warn-soft); }
+#view-chiying .tpl-status.missing,
+#view-firstbuy .tpl-status.missing { color: var(--ink-4); background: var(--card-3); }
+#view-chiying .tpl-card-meta,
+#view-firstbuy .tpl-card-meta {
+  font-size: var(--m-label);
+  line-height: 1.6;
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 第 2 行是底稿标题，略提一级；最后一行是图片数与时间，降为辅助字号 */
+#view-chiying .tpl-card-meta:nth-child(2),
+#view-firstbuy .tpl-card-meta:nth-child(2) {
+  font-size: var(--m-body);
+  color: var(--ink-2);
+}
+#view-chiying .tpl-card-meta:last-child,
+#view-firstbuy .tpl-card-meta:last-child {
+  font-size: var(--m-caption);
+  color: var(--ink-4);
+}
+
+/* ---------- 8. 底稿详情：一张白卡，内部用发丝线分区（不再层层套框） ---------- */
+
+#view-chiying .tpl-detail,
+#view-firstbuy .tpl-detail {
+  padding: var(--m-space-6);
+  margin: 0 0 var(--m-space-6);
+  background: var(--card);
+  border: 1px solid var(--line-2);
+  border-radius: var(--m-radius-lg);
+  box-shadow: var(--m-shadow-1);
+}
+#view-chiying .tpl-detail-head,
+#view-firstbuy .tpl-detail-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: var(--m-space-4);
+  margin: 0 0 var(--m-space-4);
+}
+#view-chiying .tpl-detail-title,
+#view-firstbuy .tpl-detail-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--m-space-2);
+}
+#view-chiying .tpl-detail-title b,
+#view-firstbuy .tpl-detail-title b {
+  font-size: var(--m-title);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink);
+}
+#view-chiying .tpl-id,
+#view-firstbuy .tpl-id {
+  font-size: var(--m-caption);
+  color: var(--ink-4);
+}
+
+#view-chiying .tpl-detail-acts,
+#view-firstbuy .tpl-detail-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--m-space-2);
+}
+#view-chiying .tpl-detail-acts .btn,
+#view-firstbuy .tpl-detail-acts .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  height: 32px;
+  padding: 0 var(--m-space-3);
+  margin: 0;
+  font-size: var(--m-label);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--ink-2);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--m-radius-sm);
+  box-shadow: none;
+}
+#view-chiying .tpl-detail-acts .btn:hover,
+#view-firstbuy .tpl-detail-acts .btn:hover {
+  background: var(--card-3);
+  border-color: var(--line);
+  color: var(--ink);
+  box-shadow: none;
+  filter: none;
+}
+
+/* 面板内的主行动（开始导入 / 自动发布 / 首屏引导）：tonal 按钮，
+   保证每个页面只保留一个强调色实底主按钮（工具条的「导入底稿」） */
+#view-chiying .tpl-import .row .btn.primary,
+#view-firstbuy .tpl-import .row .btn.primary,
+#view-chiying .tpl-detail-acts .btn.primary,
+#view-firstbuy .tpl-detail-acts .btn.primary,
+#view-firstbuy .cy-fr-actions .btn.primary,
+#view-chiying .cy-fr-actions .btn.primary {
+  color: var(--accent-fg);
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+  font-weight: 600;
+  box-shadow: none;
+}
+#view-chiying .tpl-import .row .btn.primary:hover,
+#view-firstbuy .tpl-import .row .btn.primary:hover,
+#view-chiying .tpl-detail-acts .btn.primary:hover,
+#view-firstbuy .tpl-detail-acts .btn.primary:hover,
+#view-chiying .cy-fr-actions .btn.primary:hover {
+  color: var(--accent-fg);
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  filter: none;
+}
+
+/* 危险按钮：颜色走 --err，描边走 --line */
+#view-chiying .btn.danger,
+#view-firstbuy .btn.danger {
+  color: var(--err);
+  background: var(--card);
+  border-color: var(--line);
+  font-weight: 500;
+  box-shadow: none;
+}
+#view-chiying .btn.danger:hover,
+#view-firstbuy .btn.danger:hover {
+  color: var(--err);
+  background: var(--err-soft);
+  border-color: var(--err);
+}
+
+#view-chiying .fb-detail-meta,
+#view-firstbuy .fb-detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--m-space-2);
+  margin: 0 0 var(--m-space-4);
+}
+#view-chiying .fb-chip,
+#view-firstbuy .fb-chip {
+  padding: 4px var(--m-space-3);
+  font-size: var(--m-label);
+  line-height: 1.4;
+  color: var(--accent-fg);
+  background: var(--accent-soft);
+  border-radius: var(--m-radius-pill);
+}
+#view-chiying .fb-chip.is-warn,
+#view-firstbuy .fb-chip.is-warn {
+  color: var(--warn);
+  background: var(--warn-soft);
+}
+
+#view-chiying .fb-sec,
+#view-firstbuy .fb-sec {
+  padding: var(--m-space-4) 0 var(--m-space-2);
+  margin: 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--line-2);
+  border-radius: 0;
+  box-shadow: none;
+}
+#view-chiying .fb-sec-h,
+#view-firstbuy .fb-sec-h {
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-2);
+  margin: 0 0 var(--m-space-2);
+  font-size: var(--m-section);
+  font-weight: 600;
+  color: var(--ink);
+}
+#view-chiying .fb-sec-h i,
+#view-firstbuy .fb-sec-h i {
+  font-style: normal;
+  font-size: var(--m-label);
+  font-weight: 400;
+  color: var(--ink-3);
+}
+#view-chiying .fb-corner-h,
+#view-firstbuy .fb-corner-h {
+  margin: var(--m-space-3) 0 var(--m-space-1);
+  font-size: var(--m-label);
+  font-weight: 600;
+  color: var(--ink-3);
+}
+#view-chiying .fb-txt,
+#view-firstbuy .fb-txt {
+  margin: 0 0 var(--m-space-2);
+  font-size: var(--m-body);
+  line-height: 1.6;
+  color: var(--ink-2);
+  white-space: pre-wrap;
+  text-align: justify;
+}
+#view-chiying .fb-sec-img,
+#view-firstbuy .fb-sec-img {
+  max-width: 440px;
+  width: 100%;
+  margin: var(--m-space-2) 0;
+  border: 1px solid var(--line-2);
+  border-radius: var(--m-radius-sm);
+}
+#view-chiying .fb-sec-imgcap,
+#view-firstbuy .fb-sec-imgcap {
+  margin-bottom: var(--m-space-2);
+  font-size: var(--m-caption);
+  color: var(--ink-4);
+}
+
+/* ---------- 9. 留存底稿详情里的「底图 / 产品矢量图」：同样用发丝线分区 ---------- */
+
+#view-chiying .cy-baseimg,
+#view-chiying .cy-vec {
+  padding: var(--m-space-4) 0;
+  margin: 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--line-2);
+  border-radius: 0;
+}
+#view-chiying .cy-baseimg-head,
+#view-chiying .cy-vec-info { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--m-space-2); }
+#view-chiying .cy-baseimg-head b,
+#view-chiying .cy-vec-info b {
+  font-size: var(--m-body);
+  font-weight: 600;
+  color: var(--ink);
+}
+#view-chiying .cy-baseimg-head span,
+#view-chiying .cy-vec-info span {
+  font-size: var(--m-label);
+  line-height: 1.6;
+  color: var(--ink-3);
+}
+#view-chiying .cy-baseimg-body {
+  margin: var(--m-space-3) 0 0;
+  padding: var(--m-space-2);
+  background: var(--card-2);
+  border: 1px solid var(--line-2);
+  border-radius: var(--m-radius-sm);
+}
+#view-chiying .cy-baseimg-body img {
+  border-radius: var(--m-radius-xs);
+  box-shadow: var(--m-shadow-1);
+}
+#view-chiying .cy-baseimg-acts { margin: var(--m-space-3) 0 0; display: flex; gap: var(--m-space-2); }
+#view-chiying .cy-vec-thumb {
+  height: 48px;
+  padding: var(--m-space-1) var(--m-space-2);
+  background: var(--card-2);
+  border: 1px solid var(--line-2);
+  border-radius: var(--m-radius-sm);
+}
+#view-chiying .cy-baseimg-acts .btn,
+#view-chiying .cy-vec-acts .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  height: 32px;
+  padding: 0 var(--m-space-3);
+  margin: 0;
+  font-size: var(--m-label);
+  font-weight: 500;
+  line-height: 1;
+  color: var(--ink-2);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--m-radius-sm);
+  box-shadow: none;
+  text-decoration: none;
+  cursor: pointer;
+}
+#view-chiying .cy-baseimg-acts .btn:hover,
+#view-chiying .cy-vec-acts .btn:hover {
+  background: var(--card-3);
+  color: var(--ink);
+  border-color: var(--line);
+  filter: none;
+}
+
+/* ---------- 10. 说明条：去掉蓝色左边框，统一成中性白卡 ---------- */
+
+#view-chiying .panel-lead,
+#view-firstbuy .panel-lead {
+  margin: 0 0 var(--m-space-4);
+  padding: var(--m-space-3) var(--m-space-4);
+  font-size: var(--m-label);
+  line-height: 1.6;
+  color: var(--ink-3);
+  background: var(--card);
+  border: 1px solid var(--line-2);
+  border-left: 1px solid var(--line-2);
+  border-radius: var(--m-radius);
+  box-shadow: var(--m-shadow-1);
+}
+#view-chiying .panel-lead b,
+#view-firstbuy .panel-lead b {
+  margin-right: var(--m-space-2);
+  font-size: var(--m-body);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* ---------- 11. 图片素材区 ---------- */
+
+#view-chiying .fb-img-grid,
+#view-firstbuy .fb-img-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--m-space-4);
+}
+#view-chiying .fb-img-card,
+#view-firstbuy .fb-img-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--card);
+  border: 1px solid var(--line-2);
+  border-radius: var(--m-radius);
+  box-shadow: var(--m-shadow-1);
+  transition: border-color .16s, box-shadow .16s;
+}
+#view-chiying .fb-img-card:hover,
+#view-firstbuy .fb-img-card:hover {
+  border-color: var(--accent-line);
+  box-shadow: var(--m-shadow-2);
+}
+#view-chiying .fb-img-thumb,
+#view-firstbuy .fb-img-thumb {
+  min-height: 160px;
+  padding: var(--m-space-4);
+  background: var(--card-2);
+  border-bottom: 1px solid var(--line-2);
+}
+#view-chiying .fb-img-thumb img,
+#view-firstbuy .fb-img-thumb img {
+  border-radius: var(--m-radius-sm);
+  box-shadow: var(--m-shadow-1);
+}
+#view-chiying .fb-img-meta,
+#view-firstbuy .fb-img-meta {
+  padding: var(--m-space-3) var(--m-space-4);
+  font-size: var(--m-label);
+  line-height: 1.6;
+  color: var(--ink-3);
+  border-top: 0;
+}
+#view-chiying .fb-img-md5,
+#view-firstbuy .fb-img-md5 {
+  font-size: var(--m-caption);
+  color: var(--ink-4);
+}
+#view-chiying .fb-used,
+#view-firstbuy .fb-used { gap: var(--m-space-1); margin-top: var(--m-space-2); }
+#view-chiying .fb-used span,
+#view-firstbuy .fb-used span {
+  padding: 2px var(--m-space-2);
+  font-size: var(--m-label);
+  color: var(--ink-2);
+  background: var(--card-3);
+  border-radius: var(--m-radius-xs);
+}
+#view-chiying .fb-img-actions,
+#view-firstbuy .fb-img-actions {
+  display: flex;
+  gap: var(--m-space-2);
+  padding: var(--m-space-2) var(--m-space-4) var(--m-space-4);
+  margin-top: auto;
+  border-top: 0;
+}
+#view-chiying .fb-img-actions .btn,
+#view-firstbuy .fb-img-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  width: auto;
+  height: 32px;
+  padding: 0 var(--m-space-3);
+  margin: 0;
+  font-size: var(--m-label);
+  font-weight: 500;
+  line-height: 1;
+  border-radius: var(--m-radius-sm);
+  text-decoration: none;
+  box-shadow: none;
+}
+#view-chiying .fb-img-actions .btn.danger,
+#view-firstbuy .fb-img-actions .btn.danger { flex: 0 0 auto; }
+
+/* ---------- 12. 空状态 / 加载态 / 错误态：统一居中说明 ---------- */
+
+#view-chiying .empty,
+#view-firstbuy .empty {
+  padding: var(--m-space-8) var(--m-space-6);
+  margin: 0;
+  font-size: var(--m-label);
+  line-height: 1.6;
+  color: var(--ink-3);
+  text-align: center;
+  background: var(--card);
+  border: 1px dashed var(--line);
+  border-radius: var(--m-radius);
+}
+
+/* 首次进入（一条底稿都没有）的引导卡 */
+#view-chiying .cy-firstrun {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--m-space-3);
+  padding: var(--m-space-8) var(--m-space-6);
+  margin: 0;
+  text-align: center;
+  background: var(--card);
+  border: 1px dashed var(--line);
+  border-radius: var(--m-radius-lg);
+}
+#view-chiying .cy-fr-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  color: var(--accent-fg);
+  background: var(--accent-soft);
+  border-radius: var(--m-radius-lg);
+}
+#view-chiying .cy-firstrun > b {
+  font-size: var(--m-section);
+  font-weight: 600;
+  color: var(--ink);
+}
+#view-chiying .cy-firstrun > p {
+  max-width: 520px;
+  margin: 0;
+  font-size: var(--m-label);
+  line-height: 1.6;
+  color: var(--ink-3);
+}
+#view-chiying .cy-fr-steps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--m-space-2) var(--m-space-4);
+  margin-top: var(--m-space-1);
+  font-size: var(--m-label);
+  color: var(--ink-2);
+}
+#view-chiying .cy-fr-steps span { display: inline-flex; align-items: center; gap: 6px; }
+#view-chiying .cy-fr-steps i {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  font-style: normal;
+  font-size: var(--m-caption);
+  font-weight: 600;
+  color: var(--ink-3);
+  background: var(--card-3);
+  border-radius: 50%;
+}
+#view-chiying .cy-fr-actions { margin-top: var(--m-space-2); }
+#view-chiying .cy-fr-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  height: 36px;
+  padding: 0 var(--m-space-5);
+  margin: 0;
+  font-size: var(--m-body);
+}
+
+/* ---------- 13. 长图渲染：工具条按语义拆两行 ---------- */
+
+#view-chiying .li-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--m-space-2);
+  padding: var(--m-space-3) var(--m-space-4);
+  margin: 0 0 var(--m-space-6);
+  background: var(--card);
+  border: 1px solid var(--line-2);
+  border-radius: var(--m-radius);
+  box-shadow: var(--m-shadow-1);
+}
+/* 第一行：添加 / 编辑 / 画布设置；第二行：导入 Word + 导出 PNG */
+#view-chiying .li-toolbar > * { order: 1; }
+#view-chiying .li-toolbar::after { content: ""; order: 2; flex: 0 0 100%; height: 0; }
+#view-chiying .li-toolbar > #liImportDocx { order: 3; margin-right: auto; }
+#view-chiying .li-toolbar > #liExport { order: 4; }
+#view-chiying .li-toolbar .li-spacer { display: none; }
+
+#view-chiying .li-toolbar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding: 0 var(--m-space-3);
+  margin: 0;
+  font-size: var(--m-label);
+  font-weight: 500;
+  font-family: inherit;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--ink-2);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--m-radius-sm);
+  box-shadow: none;
+  cursor: pointer;
+  transition: background .16s, border-color .16s, color .16s;
+}
+#view-chiying .li-toolbar button:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+  color: var(--accent-fg);
+}
+#view-chiying .li-toolbar .li-sep {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  margin: 0 var(--m-space-1);
+  background: var(--line-2);
+}
+#view-chiying .li-toolbar .li-zoom,
+#view-chiying .li-toolbar .li-outw {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--m-space-2);
+  font-size: var(--m-label);
+  line-height: 1;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+#view-chiying .li-toolbar .li-zoom input[type="range"] {
+  width: 96px;
+  height: 32px;
+  padding: 0;
+  accent-color: var(--accent);
+}
+#view-chiying .li-toolbar .li-outw input {
+  width: 76px;
+  height: 32px;
+  padding: 0 var(--m-space-2);
+  font-size: var(--m-label);
+  font-family: inherit;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--m-radius-sm);
+  box-sizing: border-box;
+}
+#view-chiying .li-toolbar .li-outw-size {
+  font-size: var(--m-caption);
+  color: var(--ink-4);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#view-chiying .li-toolbar .li-trans {
+  gap: 6px;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+#view-chiying .li-toolbar .li-trans input {
+  width: auto;
+  height: auto;
+  margin: 0;
+  accent-color: var(--accent);
+}
+/* 导出长图 PNG：长图页签的唯一实底主按钮 */
+#view-chiying .li-toolbar > #liExport {
+  height: 36px;
+  padding: 0 var(--m-space-5);
+  font-size: var(--m-body);
+  font-weight: 600;
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-color: transparent;
+}
+#view-chiying .li-toolbar > #liExport:hover {
+  color: var(--accent-ink);
+  background: var(--accent-2);
+  border-color: transparent;
+}
+
+/* 画布内选中框 / 缩放手柄：改用皮肤强调色（原来写死在 style.css 里的蓝） */
+#view-chiying .li-el.sel { outline-color: var(--accent); }
+#view-chiying .li-el.editing { outline-color: var(--accent); }
+#view-chiying .li-el .li-h { background: var(--accent); }
+
+/* 画布区：低对比背景 + 居中空画布提示 + 右侧说明面板 */
+#view-chiying .li-body {
+  display: flex;
+  gap: var(--m-space-4);
+  align-items: stretch;
+  min-height: 640px;
+}
+#view-chiying .li-stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  padding: var(--m-space-6);
+  background-color: var(--bg-deep);
+  background-image: repeating-conic-gradient(
+    color-mix(in srgb, var(--ink) 3%, transparent) 0% 25%,
+    transparent 0% 50%
+  );
+  background-size: 24px 24px;
+  background-position: 50% 50%;
+  border: 1px solid var(--line-2);
+  border-radius: var(--m-radius);
+}
+#view-chiying .li-stage > .li-page:empty { display: none; }
+#view-chiying .li-stage:not(:has(.li-el))::after {
+  content: "画布还是空的 — 点上方「+ 文字」，或「导入 Word 自动排版」生成初稿";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  max-width: 320px;
+  padding: var(--m-space-4) var(--m-space-5);
+  font-size: var(--m-label);
+  line-height: 1.6;
+  color: var(--ink-3);
+  text-align: center;
+  background: var(--card);
+  border: 1px dashed var(--line);
+  border-radius: var(--m-radius);
+  pointer-events: none;
+}
+#view-chiying .li-inspector {
+  width: 248px;
+  flex: 0 0 248px;
+  padding: var(--m-space-4);
+  overflow: auto;
+  background: var(--card);
+  border: 1px solid var(--line-2);
+  border-radius: var(--m-radius);
+  box-shadow: var(--m-shadow-1);
+}
+#view-chiying .li-inspector .li-empty {
+  display: block;
+  padding: var(--m-space-6) var(--m-space-2);
+  font-size: var(--m-label);
+  line-height: 1.6;
+  color: var(--ink-3);
+  text-align: center;
+}
+#view-chiying .li-row {
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-2);
+  margin: 0 0 var(--m-space-2);
+}
+#view-chiying .li-row label {
+  flex: none;
+  width: 40px;
+  margin: 0;
+  font-size: var(--m-label);
+  color: var(--ink-3);
+}
+#view-chiying .li-row input[type="number"],
+#view-chiying .li-row select {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 var(--m-space-2);
+  font-size: var(--m-label);
+  font-family: inherit;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--m-radius-sm);
+  box-sizing: border-box;
+}
+#view-chiying .li-row input[type="color"] {
+  width: 40px;
+  height: 32px;
+  padding: 2px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--m-radius-sm);
+}
+#view-chiying .li-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--m-space-2);
+  margin: var(--m-space-3) 0 0;
+}
+#view-chiying .li-actions button {
+  height: 32px;
+  padding: 0 var(--m-space-2);
+  font-size: var(--m-label);
+  font-family: inherit;
+  color: var(--ink-2);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--m-radius-sm);
+  cursor: pointer;
+}
+#view-chiying .li-actions button:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+  color: var(--accent-fg);
+}
+#view-chiying .li-actions button.danger { color: var(--err); border-color: var(--line); }
+#view-chiying .li-actions button.danger:hover {
+  color: var(--err);
+  background: var(--err-soft);
+  border-color: var(--err);
+}
+#view-chiying .li-tip {
+  margin: var(--m-space-3) 0 0;
+  font-size: var(--m-caption);
+  line-height: 1.6;
+  color: var(--ink-4);
+}
+#view-chiying .li-html-note {
+  margin: 0 0 var(--m-space-3);
+  padding: var(--m-space-3);
+  font-size: var(--m-label);
+  line-height: 1.6;
+  color: var(--ink-3);
+  background: var(--card-2);
+  border: 1px solid var(--line-2);
+  border-radius: var(--m-radius-sm);
+}
+#view-chiying .li-html-note button {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  margin: var(--m-space-2) 0 0;
+  padding: 0 var(--m-space-2);
+  font-size: var(--m-label);
+  font-family: inherit;
+  color: var(--ink-2);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--m-radius-sm);
+  cursor: pointer;
+}
+#view-chiying .li-html-note button:hover {
+  color: var(--accent-fg);
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+}
+
+/* ---------- 14. 长图工作台：控制条白卡 + 载入态居中说明 ---------- */
+
+#view-chiying .hold-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-3) var(--m-space-4);
+  flex-wrap: wrap;
+  padding: var(--m-space-4);
+  margin: 0 0 var(--m-space-6);
+  background: var(--card);
+  border: 1px solid var(--line-2);
+  border-radius: var(--m-radius);
+  box-shadow: var(--m-shadow-1);
+}
+#view-chiying .hold-bar-tip {
+  flex: 1 1 320px;
+  font-size: var(--m-label);
+  line-height: 1.6;
+  color: var(--ink-3);
+}
+#view-chiying .hold-bar-tip b {
+  display: block;
+  margin: 0 0 var(--m-space-1);
+  font-size: var(--m-body);
+  font-weight: 600;
+  color: var(--ink);
+}
+#view-chiying .hold-word { flex: 0 0 auto; margin: 0; }
+#view-chiying .hold-word .file-pick-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 var(--m-space-4);
+  font-size: var(--m-body);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--accent-ink);
+  background: var(--accent);
+  border: 1px solid transparent;
+  border-radius: var(--m-radius-sm);
+  box-shadow: none;
+  transform: none;
+}
+#view-chiying .hold-word .file-pick-btn:hover {
+  background: var(--accent-2);
+  box-shadow: none;
+  transform: none;
+  filter: none;
+}
+#view-chiying .hold-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--m-space-2);
+  height: 36px;
+  padding: 0 var(--m-space-3);
+  margin: 0;
+  font-size: var(--m-label);
+  color: var(--ink-2);
+  white-space: nowrap;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--m-radius-sm);
+  cursor: pointer;
+  user-select: none;
+}
+#view-chiying .hold-toggle input {
+  width: auto;
+  margin: 0;
+  accent-color: var(--accent);
+}
+#view-chiying .hold-hint {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: var(--m-label);
+  line-height: 1.6;
+  color: var(--ink-3);
+}
+#view-chiying .hold-hint:empty { display: none; }
+#view-chiying .hold-hint.ok { color: var(--ok); }
+#view-chiying .hold-hint.bad { color: var(--err); }
+#view-chiying .hold-stage { position: relative; }
+#view-chiying .hold-frame {
+  display: block;
+  width: 100%;
+  height: calc(100vh - 330px);
+  min-height: 720px;
+  background: var(--card);
+  border: 1px solid var(--line-2);
+  border-radius: var(--m-radius);
+}
+#view-chiying .hold-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--m-label);
+  color: var(--ink-3);
+  background: var(--card);
+  border: 1px solid var(--line-2);
+  border-radius: var(--m-radius);
+  pointer-events: none;
+}
+
+/* ---------- 15. 窄屏兜底 ---------- */
+
+@media (max-width: 1100px) {
+  #view-chiying .fb-wrap,
+  #view-firstbuy .fb-wrap { padding: var(--m-space-4) var(--m-space-5) var(--m-space-8); }
+  #view-chiying .fb-hero,
+  #view-firstbuy .fb-hero { padding: var(--m-space-5); gap: var(--m-space-4); }
+  #view-chiying .fb-stats,
+  #view-firstbuy .fb-stats { width: 100%; }
+  #view-chiying .fb-stat,
+  #view-firstbuy .fb-stat { flex: 1; min-width: 0; padding: var(--m-space-3) var(--m-space-4); }
+  #view-chiying .li-body { flex-direction: column; }
+  #view-chiying .li-inspector { width: auto; flex: 0 0 auto; }
+}
+
+/* ============================================================
+   16. 字号层级 / 版式 / 信息框形态重做（第二轮覆盖层）
+   ------------------------------------------------------------
+   仅做追加覆盖，不改动上方已有规则；每条选择器都带
+   html[data-street="1"][data-street-skin] 前缀 + 视图 id，
+   并保留 .fb-wrap 祖先，用于压过 server.js 后注入的 street.css。
+   ============================================================ */
+
+/* ---------- 16.1 页头：24px 标题 + 正文级描述 + 三张独立指标卡 ---------- */
+
+html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .fb-hero,
+html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .fb-hero {
+  align-items: center;
+  gap: var(--m-space-8);
+  padding: calc(var(--m-space-6) + var(--m-space-1)) var(--m-space-8);
+  margin: 0 0 var(--m-space-6);
+  border-radius: var(--m-radius-lg);
+}
+
+html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .fb-hero .fb-hero-txt b,
+html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .fb-hero .fb-hero-txt b {
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-2);
+  margin: 0 0 var(--m-space-3);
+  font-size: var(--m-title);
+  font-weight: var(--m-weight-title);
+  line-height: var(--m-lh-tight);
+  letter-spacing: var(--m-track-title);
+  color: var(--ink);
+}
+
+html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .fb-hero .fb-hero-txt b::before,
+html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .fb-hero .fb-hero-txt b::before {
+  flex: none;
+  width: var(--m-space-1);
+  height: var(--m-space-6);
+  border-radius: var(--m-radius-xs);
+  background: var(--accent-grad);
+  box-shadow: var(--mod-shadow);
+}
+
+html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .fb-hero .fb-hero-txt span,
+html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .fb-hero .fb-hero-txt span {
+  max-width: 720px;
+  font-size: var(--m-body);
+  line-height: var(--m-lh);
+  color: var(--ink-3);
+}
+
+/* 统计区：由一条分段条改为三张独立指标卡（顶部 3px 模块色渐变条 + 30px 数字） */
+html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .fb-stats,
+html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .fb-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--m-space-12) * 3), 1fr));
+  align-items: stretch;
+  gap: var(--m-space-3);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .fb-stats .fb-stat,
+html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .fb-stats .fb-stat {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-1);
+  padding: var(--m-space-4) var(--m-space-5);
+  text-align: left;
+  background: var(--card);
+  border: 1px solid var(--line-2);
+  border-radius: var(--m-radius);
+  box-shadow: var(--m-shadow-1);
+  overflow: hidden;
+  transition: background .2s var(--m-ease), border-color .2s var(--m-ease), box-shadow .2s var(--m-ease);
+}
+html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .fb-stats .fb-stat::before,
+html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .fb-stats .fb-stat::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 3px;
+  background: var(--accent-grad);
+  pointer-events: none;
+}
+html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .fb-stats .fb-stat:hover,
+html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .fb-stats .fb-stat:hover {
+  background: var(--mod-accent-soft);
+  border-color: var(--mod-accent-line);
+  box-shadow: var(--m-shadow-2);
+}
+html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .fb-stats .fb-stat b,
+html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .fb-stats .fb-stat b {
+  display: block;
+  margin: 0;
+  font-size: var(--m-display);
+  font-weight: var(--m-weight-title);
+  line-height: var(--m-lh-tight);
+  letter-spacing: var(--m-track-title);
+  font-variant-numeric: tabular-nums;
+  color: var(--mod-accent);
+}
+html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .fb-stats .fb-stat span,
+html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .fb-stats .fb-stat span {
+  font-size: var(--m-caption);
+  line-height: var(--m-lh-tight);
+  letter-spacing: var(--m-track-label);
+  color: var(--ink-3);
+}
+
+/* ---------- 16.2 页签：40px 按钮 + 模块渐变激活态 + 带色阴影 ---------- */
+
+html[data-street="1"][data-street-skin] #view-chiying .tabs .tabs-main {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--m-space-1);
+  padding: var(--m-space-1);
+  background: var(--card);
+  border: 1px solid var(--line-2);
+  border-radius: var(--m-radius);
+  box-shadow: var(--m-shadow-1);
+}
+html[data-street="1"][data-street-skin] #view-chiying .tabs .tabs-main button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--m-space-2);
+  height: var(--m-control-h);
+  padding: 0 var(--m-space-5);
+  margin: 0;
+  font-size: var(--m-body);
+  font-weight: 500;
+  line-height: 1;
+  color: var(--ink-3);
+  background: transparent;
+  border: 0;
+  border-radius: var(--m-radius-sm);
+  box-shadow: none;
+  transform: none;
+  transition: background .2s var(--m-ease), color .2s var(--m-ease), box-shadow .2s var(--m-ease), transform .14s var(--m-ease);
+}
+html[data-street="1"][data-street-skin] #view-chiying .tabs .tabs-main button:hover {
+  background: var(--mod-accent-soft);
+  color: var(--ink);
+}
+html[data-street="1"][data-street-skin] #view-chiying .tabs .tabs-main button.on {
+  background: var(--accent-grad);
+  color: var(--accent-ink);
+  font-weight: 600;
+  border-bottom: 0;
+  box-shadow: var(--mod-shadow);
+  transform: none;
+}
+
+/* ---------- 16.3 工具条：40px 控件 / 搜索占满 / 下拉 200px / 按钮组靠右 ---------- */
+
+html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .fb-toolbar,
+html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .fb-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--m-space-3);
+  padding: var(--m-space-3) var(--m-space-4);
+  margin: 0 0 var(--m-space-5);
+  background: var(--card);
+  border: 1px solid var(--line-2);
+  border-radius: var(--m-radius);
+  box-shadow: var(--m-shadow-1);
+}
+html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .fb-toolbar input,
+html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .fb-toolbar input {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: calc(var(--m-space-12) * 5);
+  max-width: none;
+  height: var(--m-control-h);
+  padding: 0 var(--m-space-4);
+  font-size: var(--m-body);
+  color: var(--ink);
+  background: var(--card-2);
+  border: 1px solid var(--line);
+  border-radius: var(--m-radius-sm);
+  box-sizing: border-box;
+  transition: border-color .18s var(--m-ease), box-shadow .18s var(--m-ease);
+}
+html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .fb-toolbar select,
+html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .fb-toolbar select {
+  flex: 0 0 calc(var(--m-space-12) * 4 + var(--m-space-2));
+  width: calc(var(--m-space-12) * 4 + var(--m-space-2));
+  height: var(--m-control-h);
+  padding: 0 var(--m-space-3);
+  font-size: var(--m-body);
+  color: var(--ink);
+  background: var(--card-2);
+  border: 1px solid var(--line);
+  border-radius: var(--m-radius-sm);
+  box-sizing: border-box;
+}
+html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .fb-toolbar input:focus,
+html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .fb-toolbar input:focus,
+html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .fb-toolbar select:focus,
+html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .fb-toolbar select:focus {
+  outline: none;
+  background: var(--card);
+  border-color: var(--mod-accent);
+  box-shadow: var(--ring);
+}
+html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .fb-toolbar .btn,
+html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .fb-toolbar .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  height: var(--m-control-h);
+  padding: 0 var(--m-space-5);
+  margin: 0;
+  font-size: var(--m-body);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  border-radius: var(--m-radius-sm);
+}
+/* 主按钮（导入底稿）：模块渐变实底 + 带色阴影；margin-left:auto 让按钮组整体靠右 */
+html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .fb-toolbar #btnCyImport,
+html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .fb-toolbar #btnFbImport {
+  margin-left: auto;
+  background: var(--accent-grad);
+  border-color: transparent;
+  color: var(--accent-ink);
+  font-weight: 600;
+  box-shadow: var(--mod-shadow);
+}
+html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .fb-toolbar #btnCyImport:hover,
+html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .fb-toolbar #btnFbImport:hover {
+  background: var(--accent-2);
+  border-color: transparent;
+  color: var(--accent-ink);
+  box-shadow: var(--mod-shadow);
+}
+/* 次按钮（图片素材区）：模块色 tonal 浅底，与主按钮形成明确主次 */
+html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .fb-toolbar #btnCyView,
+html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .fb-toolbar #btnCyView.btn.primary,
+html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .fb-toolbar #btnFbView,
+html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .fb-toolbar #btnFbView.btn.primary {
+  background: var(--mod-accent-soft);
+  border-color: var(--mod-accent-line);
+  color: var(--mod-accent);
+  font-weight: 600;
+  box-shadow: none;
+}
+html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .fb-toolbar #btnCyView:hover,
+html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .fb-toolbar #btnCyView.btn.primary:hover,
+html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .fb-toolbar #btnFbView:hover,
+html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .fb-toolbar #btnFbView.btn.primary:hover {
+  background: var(--card);
+  border-color: var(--mod-accent);
+  color: var(--mod-accent);
+  filter: none;
+}
+
+/* ---------- 16.4 区块标题：模块渐变色条 + 18px/600 标题 + 模块色计数胶囊 ---------- */
+
+html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .fb-group-head,
+html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .fb-group-head {
+  gap: var(--m-space-3);
+  margin: 0 0 var(--m-space-4);
+  padding: 0 0 var(--m-space-3);
+  border-bottom: 1px solid var(--line-2);
+}
+html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .fb-group-head::before,
+html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .fb-group-head::before {
+  flex: none;
+  width: var(--m-space-1);
+  height: var(--m-space-5);
+  border-radius: var(--m-radius-xs);
+  background: var(--accent-grad);
+  box-shadow: var(--mod-shadow);
+}
+html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .fb-group-head b,
+html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .fb-group-head b {
+  font-size: var(--m-section);
+  font-weight: var(--m-weight-section);
+  line-height: var(--m-lh-tight);
+  letter-spacing: var(--m-track-title);
+  color: var(--ink);
+}
+html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .fb-group-head span,
+html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .fb-group-head span {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--m-space-2);
+  font-size: var(--m-caption);
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: var(--m-track-label);
+  font-variant-numeric: tabular-nums;
+  color: var(--mod-accent);
+  background: var(--mod-accent-soft);
+  border: 1px solid var(--mod-accent-line);
+  border-radius: var(--m-radius-pill);
+}
+
+/* ---------- 16.5 底稿卡：380px 网格 / 20px 间距与内边距 / 常驻顶条 / 三段分区 ---------- */
+
+html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .tpl-list,
+html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .tpl-list {
+  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  gap: var(--m-space-5);
+  margin: 0;
+}
+html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .tpl-card,
+html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .tpl-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+  padding: var(--m-space-5);
+  overflow: hidden;
+  background: var(--card);
+  border: 1px solid var(--line-2);
+  border-radius: var(--m-radius);
+  box-shadow: var(--m-shadow-1);
+  cursor: pointer;
+  transition: transform .24s var(--m-ease), border-color .24s var(--m-ease), box-shadow .24s var(--m-ease), background .24s var(--m-ease);
+}
+/* 顶部 3px 模块色渐变条常驻（覆盖 street.css 里 hover 才显形的顶部线条） */
+html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .tpl-card::after,
+html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .tpl-card::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  width: auto;
+  height: 3px;
+  border-radius: 0;
+  background: var(--accent-grad);
+  opacity: 1;
+  transform: none;
+  transition: none;
+  pointer-events: none;
+}
+html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .tpl-card:hover,
+html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .tpl-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--mod-accent-line);
+  box-shadow: var(--m-shadow-2), var(--mod-shadow);
+}
+/* head 区：日期 16px 加粗 + 状态胶囊，底部发丝线与 body 分界 */
+html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .tpl-card .tpl-card-top,
+html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .tpl-card .tpl-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--m-space-2);
+  padding: 0 0 var(--m-space-3);
+  margin: 0 0 var(--m-space-3);
+  border-bottom: 1px solid var(--line-2);
+}
+html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .tpl-card .tpl-card-top b,
+html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .tpl-card .tpl-card-top b {
+  min-width: 0;
+  font-size: var(--m-card);
+  font-weight: var(--m-weight-title);
+  line-height: var(--m-lh-tight);
+  letter-spacing: var(--m-track-title);
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .tpl-card .tpl-status,
+html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .tpl-card .tpl-status {
+  flex: none;
+  padding: 2px var(--m-space-2);
+  font-size: var(--m-caption);
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: var(--m-track-label);
+  border-radius: var(--m-radius-pill);
+  white-space: nowrap;
+}
+/* body 区：底稿名 14px / 600，文件名 13px 次级 */
+html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .tpl-card .tpl-card-meta,
+html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .tpl-card .tpl-card-meta {
+  margin: 0;
+  font-size: var(--m-label);
+  line-height: var(--m-lh-tight);
+  color: var(--ink-3);
+}
+html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .tpl-card .tpl-card-meta:nth-child(2),
+html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .tpl-card .tpl-card-meta:nth-child(2) {
+  margin: 0 0 var(--m-space-1);
+  font-size: var(--m-body);
+  font-weight: 600;
+  color: var(--ink);
+}
+/* foot 区：图数与时间，发丝线上分隔 + 上内边距 12px + 12px/ink-4 */
+html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .tpl-card .tpl-card-meta:last-child,
+html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .tpl-card .tpl-card-meta:last-child {
+  margin-top: var(--m-space-3);
+  padding-top: var(--m-space-3);
+  border-top: 1px solid var(--line-2);
+  font-size: var(--m-caption);
+  line-height: var(--m-lh-tight);
+  color: var(--ink-4);
+}
+
+/* ---------- 16.6 选中态：2px 模块色描边 + 模块色浅底 + 右下角「已选」角标 ---------- */
+
+html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .tpl-card.is-sel,
+html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .tpl-card.is-sel {
+  border: 2px solid var(--mod-accent);
+  background: var(--mod-accent-soft);
+  box-shadow: var(--m-shadow-1), var(--mod-shadow);
+}
+/* ::after 已被常驻顶条占用，角标改画在 ::before 上，文字用 content 写入 */
+html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .tpl-card.is-sel::before,
+html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .tpl-card.is-sel::before {
+  content: "已选";
+  position: absolute;
+  right: var(--m-space-3);
+  bottom: var(--m-space-3);
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--m-space-5);
+  height: var(--m-space-5);
+  padding: 0 var(--m-space-2);
+  font-size: var(--m-caption);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: var(--m-track-label);
+  color: var(--accent-ink);
+  background: var(--accent-grad);
+  border-radius: var(--m-radius-pill);
+  box-shadow: var(--mod-shadow);
+  pointer-events: none;
+}
+html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .tpl-card.is-sel .tpl-card-meta:last-child,
+html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .tpl-card.is-sel .tpl-card-meta:last-child {
+  padding-right: calc(var(--m-space-12) + var(--m-space-1));
+}
+
+/* ---------- 16.7 空态：居中正文 + 一行次要指引（::after） ---------- */
+
+html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .empty,
+html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .empty {
+  padding: var(--m-space-10) var(--m-space-6);
+  margin: 0;
+  font-size: var(--m-body);
+  line-height: var(--m-lh);
+  color: var(--ink-3);
+  text-align: center;
+  white-space: normal;
+  background: var(--card);
+  border: 1px dashed var(--line-2);
+  border-radius: var(--m-radius-lg);
+}
+html[data-street="1"][data-street-skin] #view-chiying #cyEmpty::after,
+html[data-street="1"][data-street-skin] #view-firstbuy #fbEmpty::after {
+  content: "想新增底稿？点右上角「导入底稿」上传 .docx，系统会自动按产品与时间归档，并把图片去重收进「图片素材区」。";
+  display: block;
+  max-width: 520px;
+  margin: var(--m-space-2) auto 0;
+  font-size: var(--m-caption);
+  line-height: var(--m-lh);
+  letter-spacing: var(--m-track-label);
+  color: var(--ink-4);
+}
+
+/* ---------- 16.8 窄屏兜底 ---------- */
+
+@media (max-width: 1100px) {
+  html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .fb-hero,
+  html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .fb-hero {
+    padding: var(--m-space-6);
+    gap: var(--m-space-5);
+  }
+  html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .fb-stats .fb-stat,
+  html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .fb-stats .fb-stat {
+    padding: var(--m-space-4);
+  }
+}
+
+/* ---------- 17. 修正：指标卡必须横排三列 ---------- */
+/* auto-fit + minmax 在页头这种「内容决定宽度」的 flex 项里会塌成单列，
+   这里固定三列并给出明确宽度，窄屏再退回整行。 */
+html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .fb-stats,
+html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .fb-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  flex: 0 1 460px;
+  width: 460px;
+  max-width: 100%;
+}
+@media (max-width: 1100px) {
+  html[data-street="1"][data-street-skin] #view-chiying .fb-wrap .fb-stats,
+  html[data-street="1"][data-street-skin] #view-firstbuy .fb-wrap .fb-stats {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+}
+
+/* ---------- 18. 密度：页头收紧、间距收敛、卡片每行更多 ---------- */
+html[data-street="1"][data-street-skin] :is(#view-chiying, #view-firstbuy) .fb-wrap {
+  max-width: 1760px;
+  padding: var(--m-space-5) var(--m-space-6) var(--m-space-8);
+}
+html[data-street="1"][data-street-skin] :is(#view-chiying, #view-firstbuy) .fb-wrap .fb-hero {
+  padding: var(--m-space-5) var(--m-space-6);
+  margin-bottom: var(--m-space-4);
+  gap: var(--m-space-5);
+}
+html[data-street="1"][data-street-skin] :is(#view-chiying, #view-firstbuy) .fb-wrap .fb-stats {
+  flex: 0 1 400px;
+  width: 400px;
+}
+html[data-street="1"][data-street-skin] :is(#view-chiying, #view-firstbuy) .fb-wrap .fb-stats .fb-stat {
+  padding: var(--m-space-3) var(--m-space-4);
+}
+html[data-street="1"][data-street-skin] :is(#view-chiying, #view-firstbuy) .fb-wrap .fb-stats .fb-stat b {
+  font-size: 26px;
+}
+html[data-street="1"][data-street-skin] #view-chiying .tabs { margin-bottom: var(--m-space-4); }
+html[data-street="1"][data-street-skin] :is(#view-chiying, #view-firstbuy) .fb-wrap .fb-toolbar {
+  padding: var(--m-space-2) var(--m-space-3);
+  margin-bottom: var(--m-space-4);
+}
+html[data-street="1"][data-street-skin] :is(#view-chiying, #view-firstbuy) .fb-wrap .fb-group-head {
+  margin: var(--m-space-5) 0 var(--m-space-3);
+}
+html[data-street="1"][data-street-skin] :is(#view-chiying, #view-firstbuy) .fb-wrap .tpl-list {
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--m-space-4);
+}
+html[data-street="1"][data-street-skin] :is(#view-chiying, #view-firstbuy) .fb-wrap .tpl-card {
+  padding: var(--m-space-4);
+}

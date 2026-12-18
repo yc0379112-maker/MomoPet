@@ -1,0 +1,9 @@
+{
+  "pkg": {
+    "assets": [
+      "../public/autoop/**/*",
+      "../lib/autoop/**/*",
+      "../lib/**/*.md"
+    ]
+  }
+}

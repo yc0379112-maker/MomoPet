@@ -1,0 +1,2011 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>博道电商平台</title>
+<meta name="theme-color" content="#2f66f5">
+<link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png">
+<link rel="icon" type="image/png" sizes="64x64" href="/icon-64.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png">
+<link rel="manifest" href="/manifest.json">
+<link rel="stylesheet" href="/style.css?v=16">
+<link rel="stylesheet" href="/ui.css?v=1">
+<link rel="stylesheet" href="/atelier/jielan.css?v=4">
+<link rel="stylesheet" href="/yidong.css?v=6">
+<link rel="stylesheet" href="/assets.css?v=55">
+<link rel="stylesheet" href="/canvas/canvas.css?v=6">
+<link rel="stylesheet" href="/charts.css?v=10">
+<link rel="stylesheet" href="/community.css?v=41">
+<link rel="stylesheet" href="/datacenter.css?v=21">
+<link rel="stylesheet" href="/push/push.css?v=133">
+<link rel="stylesheet" href="/push/hold-skin.css?v=4">
+<link rel="stylesheet" href="/modules.css?v=1">
+<!-- 做持营模块视觉改造：全部选择器带 #view-chiying 前缀，必须放在最后以覆盖通用样式 -->
+<link rel="stylesheet" href="/chiying.css?v=1">
+<script>
+/* 嵌入模式早注入：留存「自由搭建」用 iframe 复用整套推产品编辑环境。
+   必须在其它脚本之前改写文档接口，才能让编辑器落到独立的 data/hold 文档库。 */
+(function () {
+  try {
+    var q = new URLSearchParams(location.search);
+    if (q.get('embed') !== 'push') return;
+    var ns = q.get('ns') === 'hold' ? 'hold' : 'push';
+    window.__EMBED_PUSH_NS__ = ns;
+    window.__EMBED_PUSH__ = { ns: ns };
+    document.documentElement.className += ' __embed-push';
+
+    if (ns === 'hold') {
+      var inNs = function (u) {
+        return u.indexOf('/api/push/doc') === 0 ||
+          u.indexOf('/api/push/wind') === 0 ||
+          u === '/api/push/data' || u.indexOf('/api/push/data?') === 0;
+      };
+      var map = function (u) {
+        return typeof u === 'string' && inNs(u) ? '/api/hold' + u.slice('/api/push'.length) : u;
+      };
+      var rawFetch = window.fetch;
+      if (rawFetch) {
+        window.fetch = function (input, init) {
+          try { if (typeof input === 'string') input = map(input); } catch (e) { /* 忽略 */ }
+          return rawFetch.call(this, input, init);
+        };
+      }
+      var rawBeacon = navigator.sendBeacon;
+      if (rawBeacon) {
+        navigator.sendBeacon = function (url, data) {
+          try { url = map(String(url)); } catch (e) { /* 忽略 */ }
+          return rawBeacon.call(navigator, url, data);
+        };
+      }
+    }
+
+    var st = document.createElement('style');
+    st.textContent = [
+      'html.__embed-push body{overflow:hidden;background:#fff;padding-left:0!important}',
+      'html.__embed-push header.top{display:none!important}',
+      /* 嵌入只保留推产品的长图工作台，平台外壳（左侧边栏、顶栏、遮罩）全部不显示 */
+      'html.__embed-push .st-sidebar,html.__embed-push .st-topbar,html.__embed-push .st-scrim,html.__embed-push .st-edge{display:none!important}',
+      'html.__embed-push .view:not(#view-push){display:none!important}',
+      'html.__embed-push #view-push{padding-top:0}'
+    ].join('');
+    document.head.appendChild(st);
+  } catch (e) { /* 嵌入增强失败不影响正常使用 */ }
+})();
+</script>
+<script>
+/* 长图生产里切换业务模块时，把所有 /api/push/* 请求标记到对应模块的文档库。
+   嵌入态（留存自由搭建）已经用路径改写处理命名空间，这里不重复接管。 */
+(function () {
+  if (window.__EMBED_PUSH__) return;
+  var raw = window.fetch;
+  if (!raw) return;
+  window.fetch = function (input, init) {
+    try {
+      var url = typeof input === 'string' ? input : ((input && input.url) || '');
+      var mod = window.STUDIO_MODULE || 'push';
+      if (mod !== 'push' && url.indexOf('/api/push') === 0) {
+        var opts = init ? Object.assign({}, init) : {};
+        var headers = new Headers(opts.headers || {});
+        headers.set('x-studio-ns', mod);
+        opts.headers = headers;
+        return raw.call(this, input, opts);
+      }
+    } catch (e) { /* 取不到地址就按原请求走 */ }
+    return raw.apply(this, arguments);
+  };
+})();
+</script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="dot"></span>博道电商平台</div>
+  <nav class="topsys" id="topsys">
+    <button data-sys="chiying" class="on">做持营</button>
+    <button data-sys="community">社区</button>
+    <button data-sys="datacenter">数据中心</button>
+    <button data-sys="push">推产品</button>
+    <button data-sys="longmake" hidden>长图生产</button>
+    <button data-sys="takeover" hidden>承接</button>
+    <button data-sys="service" hidden>主动服务</button>
+    <button data-sys="autoop" hidden>自动操作</button>
+    <button data-sys="assets">素材库</button>
+    <!-- 拼版画布（/canvas/，fabric 自由拖拽，做一次性视觉稿）与 推产品（/push/，楼层+组件结构化长图）
+         是两套独立渲染模型，分工说明见 /canvas/core.js 顶部注释，不要合并 -->
+    <button data-sys="canvas">拼版画布</button>
+    <!-- PS 画布（/pscanvas/，独立页面用 iframe 嵌入，支持图层 / 蒙版 / 文字排版 / PSD 导入 / AI 能力） -->
+    <button data-sys="pscanvas">PS 画布</button>
+  </nav>
+  <nav class="appnav" id="appnav">
+    <button data-view="chiying" class="on">留存</button>
+    <button data-view="firstbuy">首购</button>
+    <button data-view="jielan">拦截</button>
+    <button data-view="yidong">异动</button>
+  </nav>
+  <div class="top-right">
+    <button id="btn-ai-settings" class="ai-set-btn" title="配置 AI 接口（Base URL / API Key / 模型）"><span class="ai-set-dot" id="ai-set-dot"></span>AI 配置</button>
+    <button id="btn-cloud-settings" class="ai-set-btn" title="配置阿里云同步（多台电脑共用同一份数据）"><span class="ai-set-dot" id="cloud-set-dot"></span>云同步</button>
+    <button id="btnGuide" class="guide-btn" title="看看这个网站怎么用"><b>?</b>怎么用</button>
+  </div>
+</header>
+
+<!-- ============ 业务一：留存（底稿归档 + 长图渲染） ============ -->
+<div class="view on" id="view-chiying">
+  <div class="fb-wrap">
+    <section class="fb-hero">
+      <div class="fb-hero-txt">
+        <b>留存底稿库</b>
+        <span>把每份留存底稿按文段归档，并按产品、时间归类；底稿里用到的图片自动按内容去重，单独收进「图片素材区」，并标出每张图被哪些底稿引用。</span>
+      </div>
+      <div class="fb-stats">
+        <div class="fb-stat"><b id="cyStatDrafts">0</b><span>份底稿</span></div>
+        <div class="fb-stat"><b id="cyStatProducts">0</b><span>个产品</span></div>
+        <div class="fb-stat"><b id="cyStatImages">0</b><span>张去重图片</span></div>
+      </div>
+    </section>
+
+    <nav class="tabs" id="tabs">
+      <div class="tabs-main">
+        <button data-tab="archive" class="on"><span>留存底稿</span></button>
+        <button data-tab="long"><span>长图渲染</span></button>
+        <button data-tab="hold"><span>长图工作台</span></button>
+      </div>
+    </nav>
+
+    <div class="panel on" id="panel-archive">
+      <div class="fb-toolbar">
+        <input id="cySearch" placeholder="搜索产品 / 日期 / 文件名" autocomplete="off">
+        <select id="cyFilter"><option value="">全部产品</option></select>
+        <button id="btnCyImport" class="btn">导入底稿</button>
+        <button id="btnCyView" class="btn primary">图片素材区</button>
+      </div>
+
+      <div class="tpl-import" id="cyImportBox" style="display:none">
+        <div class="tpl-import-head">导入留存底稿 <span>支持一次选多份 .docx，自动按文段切分、按内容去重图片</span></div>
+        <div class="row">
+          <label class="file-pick">
+            <input type="file" id="cyImportFile" accept=".docx" multiple>
+            <span class="file-pick-btn">选择文件</span>
+            <span class="file-pick-name" id="cyImportName">未选择任何文件</span>
+          </label>
+          <button id="btnCyParse" class="btn primary">开始导入</button>
+          <button id="btnCyImportCancel" class="btn">取消</button>
+        </div>
+        <div class="hint" id="cyImportHint">选择一份或多份 .docx 底稿</div>
+      </div>
+
+      <div id="cyDraftsWrap">
+        <div id="cyList"></div>
+        <div class="tpl-detail" id="cyDetail" style="display:none"></div>
+        <div class="empty" id="cyEmpty">还没有底稿。点「导入底稿」上传 .docx，系统会按文段归档并按产品、时间归类。</div>
+        <!-- 首次进入（一条底稿都没有）时的引导卡，由 chiying.js 控制显隐；
+             只在「库里完全没有底稿」时出现，有数据后自动隐藏 -->
+        <div class="cy-firstrun" id="cyFirstRun" style="display:none">
+          <div class="cy-fr-icon" aria-hidden="true">
+            <svg viewBox="0 0 48 48" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M13 6h15l10 10v24a2 2 0 0 1-2 2H13a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/>
+              <path d="M28 6v10h10"/>
+              <path d="M17 27h14M17 33h9"/>
+            </svg>
+          </div>
+          <b>还没有留存底稿</b>
+          <p>上传 .docx 底稿，系统会按文段归档、按产品与时间归类；底稿里用到的图片按内容去重后，收进「图片素材区」。</p>
+          <div class="cy-fr-steps">
+            <span><i>1</i>选择一份或多份 .docx</span>
+            <span><i>2</i>点「开始导入」</span>
+            <span><i>3</i>点卡片查看文段</span>
+          </div>
+          <div class="cy-fr-actions">
+            <button type="button" class="btn primary" id="cyFirstRunImport">导入底稿</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="cyImagesWrap" style="display:none">
+        <div class="panel-lead"><b>图片素材区</b>所有底稿用到的图片按内容（md5）去重，同一张图只存一份；每张图下方标注它出现在哪些底稿的哪个文段。</div>
+        <div class="fb-img-grid" id="cyImgGrid"></div>
+        <div class="empty" id="cyImgEmpty">还没有图片素材。</div>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-long">
+      <div class="panel-lead"><b>长图渲染</b>把文案排成手机上看的长图。可以「导入 Word 自动排版」，也能像 PS 一样拖动、双击改字，改好点「导出长图 PNG」。</div>
+      <div class="li-toolbar">
+        <button id="liAddText" title="添加一个文字元素">+ 文字</button>
+        <button id="liAddBox" title="添加一个矩形色块">+ 色块</button>
+        <button id="liAddImg" title="添加一张图片">+ 图片</button>
+        <button id="liFromLib" title="从通用素材库（组件库）插入一个可编辑组件或整层版式">+ 从组件库插入</button>
+        <span class="li-sep"></span>
+        <button id="liUndo" title="撤销上一步操作">撤销</button>
+        <button id="liRedo" title="重做被撤销的操作">重做</button>
+        <button id="liTidy" title="自动把各元素上下的间距整理均匀">整理间距</button>
+        <span class="li-sep"></span>
+        <label class="li-zoom">缩放 <input id="liZoom" type="range" min="30" max="100" value="60"></label>
+        <span class="li-sep"></span>
+        <label class="li-outw" title="设置导出长图的宽度（像素）。高度会按比例自动变化，保证画面不变形">长图宽度 <input id="liOutW" type="number" min="480" max="2160" step="10" value="1080"> px</label>
+        <span class="li-outw-size" id="liOutSize" title="导出后的长图尺寸（宽 × 高）">1080 × 1200</span>
+        <label class="li-zoom li-trans" title="勾选后导出的 PNG 页面为透明背景，文字与卡片保持原样"><input id="liTransBg" type="checkbox"> 透明底</label>
+        <span class="li-spacer"></span>
+        <button id="liImportDocx" title="上传 .docx，自动解析文字与图片并排成初稿">导入 Word 自动排版</button>
+        <button id="liExport" class="btn dark" style="margin:0" title="把当前画布导出为一张 PNG 长图">导出长图 PNG</button>
+      </div>
+      <div class="li-body">
+        <div class="li-stage" id="liStage"><div class="li-page" id="liPage"></div></div>
+        <aside class="li-inspector" id="liInspector">
+          <div class="li-empty">选中画面上任意元素，像 PS 一样拖动、双击改字</div>
+          <div id="liFields" style="display:none">
+            <div id="liHtmlNote" class="li-html-note" style="display:none">
+              这块是组件库里的可编辑组件，已等比缩放进画布。双击画面上的它，可从组件库换一个。
+              <button id="liCompSwap" type="button">替换组件</button>
+            </div>
+            <div class="li-row"><label>字号</label><input id="liFs" type="number" min="8" max="60" step="0.5"></div>
+            <div class="li-row"><label>行高</label><input id="liLh" type="number" min="1" max="3" step="0.05"></div>
+            <div class="li-row"><label>颜色</label><input id="liColor" type="color"></div>
+            <div class="li-row"><label>背景</label><input id="liBg" type="color"></div>
+            <div class="li-row"><label>字重</label>
+              <select id="liBold"><option value="400">常规</option><option value="600">加粗</option><option value="700">特粗</option></select>
+            </div>
+            <div class="li-row"><label>对齐</label>
+              <select id="liAlign"><option value="left">左</option><option value="center">中</option><option value="right">右</option></select>
+            </div>
+            <div class="li-row"><label>宽度</label><input id="liW" type="number" step="1" min="40"></div>
+            <div class="li-row"><label>圆角</label><input id="liRadius" type="number" step="1" min="0"></div>
+            <div class="li-actions">
+              <button id="liFront">上移一层</button><button id="liBack">下移一层</button>
+              <button id="liDup">复制</button><button id="liDel" class="danger">删除</button>
+            </div>
+            <div class="li-actions" style="grid-template-columns:1fr 1fr 1fr 1fr">
+              <button id="liFmtB">加粗</button><button id="liFmtBlue">蓝字</button>
+              <button id="liFmtHl">橙字</button><button id="liFmtClr">清除</button>
+            </div>
+            <div class="li-tip">单击选中、再点一次即可改字（或双击）；选中文字后点上面的格式按钮；方向键微调，Delete 删除</div>
+          </div>
+        </aside>
+      </div>
+      <input id="liFile" type="file" accept="image/*" style="display:none">
+      <input id="liDocxFile" type="file" accept=".docx" style="display:none">
+    </div>
+
+    <div class="panel" id="panel-hold">
+      <div class="hold-bar">
+        <div class="hold-bar-tip"><b>长图工作台</b>和推产品同一套引擎：楼层 + 组件自由拼、双击改字、拖动调整；支持 Word 导入自动生成可编辑内容，导出 PNG 时页面透明、卡片白底。</div>
+        <label class="file-pick hold-word">
+          <input type="file" id="holdWordFile" accept=".docx">
+          <span class="file-pick-btn">导入 Word 生成</span>
+        </label>
+        <label class="hold-toggle"><input type="checkbox" id="holdBrief" checked> 留存简报风</label>
+        <label class="hold-toggle"><input type="checkbox" id="holdTransparent" checked> 透明底</label>
+        <span class="hold-hint" id="holdHint"></span>
+      </div>
+      <div class="hold-stage">
+        <iframe id="holdFrame" class="hold-frame" title="留存长图工作台" data-src="/index.html?embed=push&ns=hold"></iframe>
+        <div class="hold-loading" id="holdLoading">正在加载长图工作台…</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 自动操作（留存底稿自动上传） ============ -->
+<div class="view" id="view-autoop">
+  <iframe id="autoopFrame" title="自动操作" data-src="/autoop/index.html?embed=1"></iframe>
+</div>
+
+<!-- ============ 业务二：首购（底稿库） ============ -->
+<div class="view" id="view-firstbuy">
+  <div class="fb-wrap">
+    <section class="fb-hero">
+      <div class="fb-hero-txt">
+        <b>首购底稿库</b>
+        <span>把每份首购底稿按文段归档，并按产品、时间归类；底稿里用到的图片自动按内容去重，单独收进「图片素材区」，并标出每张图被哪些底稿引用。</span>
+      </div>
+      <div class="fb-stats">
+        <div class="fb-stat"><b id="fbStatDrafts">0</b><span>份底稿</span></div>
+        <div class="fb-stat"><b id="fbStatProducts">0</b><span>个产品</span></div>
+        <div class="fb-stat"><b id="fbStatImages">0</b><span>张去重图片</span></div>
+      </div>
+    </section>
+
+    <div class="fb-body" id="panel-firstbuy">
+      <div class="fb-toolbar">
+        <input id="fbSearch" placeholder="搜索产品 / 日期 / 文件名" autocomplete="off">
+        <select id="fbFilter"><option value="">全部产品</option></select>
+        <button id="btnFbImport" class="btn">导入底稿</button>
+        <button id="btnFbView" class="btn primary">图片素材区</button>
+      </div>
+
+      <div class="tpl-import" id="fbImportBox" style="display:none">
+        <div class="tpl-import-head">导入首购底稿 <span>支持一次选多份 .docx，自动按文段切分、按内容去重图片</span></div>
+        <div class="row">
+          <label class="file-pick">
+            <input type="file" id="fbImportFile" accept=".docx" multiple>
+            <span class="file-pick-btn">选择文件</span>
+            <span class="file-pick-name" id="fbImportName">未选择任何文件</span>
+          </label>
+          <button id="btnFbParse" class="btn primary">开始导入</button>
+          <button id="btnFbImportCancel" class="btn">取消</button>
+        </div>
+        <div class="hint" id="fbImportHint">选择一份或多份 .docx 底稿</div>
+      </div>
+
+      <div id="fbDraftsWrap">
+        <div id="fbList"></div>
+        <div class="tpl-detail" id="fbDetail" style="display:none"></div>
+        <div class="empty" id="fbEmpty">还没有底稿。点「导入底稿」上传 .docx，系统会按文段归档并按产品、时间归类。</div>
+      </div>
+
+      <div id="fbImagesWrap" style="display:none">
+        <div class="panel-lead"><b>图片素材区</b>所有底稿用到的图片按内容（md5）去重，同一张图只存一份；每张图下方标注它出现在哪些底稿的哪个文段。</div>
+        <div class="fb-img-grid" id="fbImgGrid"></div>
+        <div class="empty" id="fbImgEmpty">还没有图片素材。</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="view" id="view-jielan">
+<div id="app">
+  <!-- 页头 -->
+  <header class="jl-hero">
+    <div class="jl-hero-txt">
+      <b>蓝底工坊</b>
+      <span>以 <em>#1677ff</em> 为纸 —— 生成、重绘、留白、落字，一气呵成</span>
+    </div>
+    <div class="jl-hero-side">
+      <span id="conn-badge" class="badge badge-off" title="未配置 API">未连接</span>
+      <button id="btn-settings" class="btn btn-line" title="打开工作台统一的 AI 配置">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        AI 配置
+      </button>
+    </div>
+  </header>
+
+  <!-- 工作区切换 -->
+  <nav class="jl-tabs" aria-label="功能工作区">
+    <button class="workspace-tab is-active" type="button" data-workspace="generate" aria-controls="workspace-generate" aria-selected="true">蓝底生成</button>
+    <button class="workspace-tab" type="button" data-workspace="redraw" aria-controls="workspace-redraw" aria-selected="false">AI 蓝底重绘</button>
+    <button class="workspace-tab" type="button" data-workspace="references" aria-controls="reference-library" aria-selected="false">参考图库</button>
+    <button class="workspace-tab" type="button" data-workspace="bgswap" aria-controls="workspace-bgswap" aria-selected="false">背景替换</button>
+  </nav>
+
+  <div class="workspace-content">
+  <!-- 主体 -->
+  <main class="layout workspace-view" id="workspace-generate" data-workspace-view="generate">
+    <!-- 左:构思 -->
+    <section class="panel panel-form">
+      <div class="panel-header">
+        <div class="sec-label"><span class="sec-no">01</span><h2>构思 <span class="sec-en">Composition</span></h2></div>
+      </div>
+      <div class="panel-body">
+        <div class="field">
+          <label for="inp-content">内容与标题 <em class="req">*</em></label>
+          <textarea id="inp-content" rows="4" placeholder="输入标题和图表数据；数据来源、统计区间及风险提示不会由模型生成，底部可按选项保留纯蓝区域。"></textarea>
+        </div>
+
+        <div class="field">
+          <label>风格参考图 <span class="hint">可选 · 最多 4 张 · 只控制版式、配色与装饰密度</span></label>
+          <div id="ref-drop" class="ref-drop" tabindex="0" aria-label="风格参考图，点击上传图片">
+            <input type="file" id="inp-refs" accept="image/*" multiple hidden>
+            <div class="ref-empty" id="ref-empty">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+              <span>点击或拖入参考图</span>
+            </div>
+            <div id="ref-thumbs" class="ref-thumbs"></div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>内容参考图 <span class="hint">可选 · 最多 4 张 · 文本模型读取内容，同时发送给图像模型</span></label>
+          <div id="content-ref-drop" class="ref-drop ref-drop-content" tabindex="0" aria-label="内容参考图，点击上传图片">
+            <input type="file" id="inp-content-refs" accept="image/*" multiple hidden>
+            <div class="ref-empty" id="content-ref-empty">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h12l4 4v14H4z"/><path d="M16 3v5h5M8 12h8M8 16h6"/></svg>
+              <span>上传需要 AI 真正读取的图片</span>
+              <small>生成时会上传至你配置的接口</small>
+            </div>
+            <div id="content-ref-thumbs" class="ref-thumbs"></div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="inp-style">风格覆盖 <span class="hint">可选 · 自然语言微调</span></label>
+          <input type="text" id="inp-style" placeholder="例:主体放大到90%;强调红色数据点（固定蓝底不可修改）">
+          <div class="quick-styles" id="quick-styles">
+            <button class="chip" data-style="strictly match the selected reference image's minimalist composition and decoration count; do not add element types absent from it">严格参考图</button>
+            <button class="chip" data-style="use only near-white, pale blue and warm cream; add muted salmon only for actual negative values">极简配色</button>
+            <button class="chip" data-style="make the chart larger while preserving generous margins and the empty source zone">图表放大</button>
+            <button class="chip" data-style="highlight only the single winning series with warm cream and at most one tiny semantic icon">只突出冠军</button>
+            <button class="chip" data-style="keep the current minimalist style and add a coordinated micro-decoration system: one small winner icon, one short cream title hairline, and optionally one tiny chart-linked cap or dot cluster; keep all accents secondary">精致装饰</button>
+          </div>
+        </div>
+
+        <div class="field field-row generation-options">
+          <div>
+            <label for="sel-resolution">分辨率</label>
+            <select id="sel-resolution">
+              <option value="1k">1K · 快速预览</option>
+              <option value="2k" selected>2K · 推荐</option>
+              <option value="4k">4K · 高清成稿</option>
+            </select>
+          </div>
+          <div>
+            <label for="sel-quality">画质</label>
+            <select id="sel-quality">
+              <option value="high" selected>高</option>
+              <option value="medium">中</option>
+              <option value="low">低</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="credit-estimate" class="credit-estimate" aria-live="polite"></div>
+
+        <div class="field">
+          <label class="toggle toggle-line" title="生成时底部 1/4 留空蓝底,方便后续在下方添加文字">
+            <input type="checkbox" id="chk-bottom-space">
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            底部 ¼ 留空（可选）
+          </label>
+        </div>
+
+        <button id="btn-generate" class="btn btn-primary btn-lg">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16 2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143z"/></svg>
+          生成完整蓝底图
+        </button>
+
+        <div id="status-bar" class="status-bar" hidden></div>
+      </div>
+    </section>
+
+    <!-- 右:画布 -->
+    <section class="panel panel-result">
+      <div class="panel-header">
+        <div class="sec-label"><span class="sec-no">02</span><h2>蓝底成稿 <span class="sec-en">Final Output</span></h2></div>
+        <div class="panel-header-actions">
+          <span id="pipeline-badge" class="badge badge-blue">蓝底校色 · #1677ff</span>
+        </div>
+      </div>
+      <div class="panel-body result-body">
+        <div id="result-empty" class="result-empty">
+          <div class="empty-frame">
+            <span class="empty-frame-title">Awaiting<br>Composition</span>
+          </div>
+          <p>填写 OpenAI API Key 后,输入内容描述即可开始</p>
+        </div>
+        <div id="result-loading" class="result-loading" hidden>
+          <div class="result-loading-fallback">
+            <div class="spinner"></div>
+            <p id="loading-text">正在生成…</p>
+            <div class="progress-track"><div id="progress-fill" class="progress-fill"></div></div>
+          </div>
+        </div>
+
+        <div id="raw-result" class="raw-result" hidden>
+          <img id="raw-result-img" alt="背景已统一校色为 #1677ff 的生成图">
+        </div>
+      </div>
+      <div class="panel-footer" id="result-actions" hidden>
+        <span id="raw-result-meta" class="raw-result-meta">生成图 · 背景校色 #1677ff</span>
+        <button id="btn-download" class="btn btn-primary btn-sm">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+          下载成稿
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- 参考图库 -->
+  <section class="panel panel-reference-library workspace-view" id="reference-library" data-workspace-view="references" hidden>
+    <div class="panel-header ref-library-header">
+      <div class="sec-label"><span class="sec-no">·</span><h2>参考图库 <span class="sec-en">Reference Library</span></h2></div>
+      <div class="panel-header-actions ref-library-actions">
+        <label class="sr-only" for="ref-library-filter">筛选分类</label>
+        <select id="ref-library-filter" class="compact-select" title="筛选分类">
+          <option value="all">全部分类</option>
+          <option value="uncategorized">未分类</option>
+        </select>
+        <button id="btn-manage-ref-categories" class="btn btn-line btn-sm">管理分类</button>
+        <button id="btn-upload-library" class="btn btn-primary btn-sm">上传到图库</button>
+        <input type="file" id="inp-library-images" accept="image/*" multiple hidden>
+      </div>
+    </div>
+    <div class="ref-library-intro">
+              图片与分类保存在当前项目的本地数据目录。点击任意图片，即可将它加入上方“生图参考图”（最多 4 张）。
+    </div>
+    <div id="ref-library-list" class="ref-library-list" aria-live="polite"></div>
+  </section>
+
+  <!-- AI 蓝底重绘：上传一张图 + 写要求，按蓝底插画风格重绘 -->
+  <main class="layout layout-even workspace-view" id="workspace-redraw" data-workspace-view="redraw" hidden>
+    <section class="panel panel-form">
+      <div class="panel-header">
+        <div class="sec-label"><span class="sec-no">01</span><h2>原图与要求 <span class="sec-en">Redraw</span></h2></div>
+        <div class="panel-header-actions">
+          <span class="badge badge-blue">AI 重绘</span>
+          <span class="badge badge-neutral">输出 #1677ff 蓝底</span>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="field">
+          <label>待改造的图 <em class="req">*</em> <span class="hint">1 张 · JPG/PNG/WebP</span></label>
+          <div id="redraw-drop" class="bgswap-drop" tabindex="0" role="button" aria-label="上传待改造的图片，点击或拖拽">
+            <div class="bgswap-drop-icon">⇪</div>
+            <div class="bgswap-drop-text">点击或拖拽一张图片到这里</div>
+            <div class="bgswap-drop-hint">这张图只作底板：AI 读出它的构图与内容，再重绘成蓝底插画</div>
+          </div>
+          <input type="file" id="redraw-input" accept="image/*" hidden>
+          <div id="redraw-preview" class="ref-thumbs redraw-preview" hidden></div>
+        </div>
+
+        <div class="field">
+          <label for="redraw-ask">改造要求 <em class="req">*</em></label>
+          <textarea id="redraw-ask" rows="4" placeholder="例：保留图中三档产品的对比结构，改画成扁平矢量插画，主体放大，只留标题与三个关键数字"></textarea>
+          <div class="quick-styles" id="redraw-quick">
+            <button class="chip" data-style="扁平矢量插画，无阴影无渐变，元素图标化表达">扁平矢量</button>
+            <button class="chip" data-style="只保留主体与关键数字，去掉背景细节，大量留白">极简留白</button>
+            <button class="chip" data-style="把图表改画成插画式信息图，保留原有数据关系">图表转插画</button>
+            <button class="chip" data-style="拆解为三步流程，每步配一个小图标">流程拆解</button>
+          </div>
+        </div>
+
+        <div class="field field-row generation-options">
+          <div>
+            <label for="redraw-resolution">分辨率</label>
+            <select id="redraw-resolution">
+              <option value="1k">1K · 快速预览</option>
+              <option value="2k" selected>2K · 推荐</option>
+              <option value="4k">4K · 高清成稿</option>
+            </select>
+          </div>
+          <div>
+            <label for="redraw-quality">画质</label>
+            <select id="redraw-quality">
+              <option value="high" selected>高</option>
+              <option value="medium">中</option>
+              <option value="low">低</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="toggle toggle-line" title="重绘后把全图近蓝像素统一为精确 #1677ff">
+            <input type="checkbox" id="redraw-calibrate" checked>
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            重绘后校色为精确 #1677ff
+          </label>
+        </div>
+
+        <button id="btn-redraw" class="btn btn-primary btn-lg">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16 2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143z"/></svg>
+          重绘成蓝底图
+        </button>
+
+        <div id="redraw-status" class="status-bar" hidden></div>
+      </div>
+    </section>
+
+    <section class="panel panel-result">
+      <div class="panel-header">
+        <div class="sec-label"><span class="sec-no">02</span><h2>重绘结果 <span class="sec-en">Result</span></h2></div>
+        <div class="panel-header-actions">
+          <span id="redraw-meta" class="badge badge-neutral" hidden></span>
+        </div>
+      </div>
+      <div class="panel-body bgswap-compare">
+        <figure class="bgswap-frame">
+          <figcaption>原图</figcaption>
+          <img id="redraw-origin" alt="原图" hidden>
+          <div id="redraw-origin-empty" class="bgswap-empty">尚未上传</div>
+        </figure>
+        <figure class="bgswap-frame">
+          <figcaption>AI 蓝底重绘</figcaption>
+          <img id="redraw-result" alt="重绘后的蓝底图" hidden>
+          <div id="redraw-result-empty" class="bgswap-empty">等待生成…</div>
+        </figure>
+      </div>
+      <div id="redraw-actions" class="panel-footer" hidden>
+        <span id="redraw-tip" class="raw-result-meta"></span>
+        <button id="redraw-download" class="btn btn-primary btn-sm">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+          下载 PNG
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- 背景替换：上传图片只把背景统一为精确 #1677ff，其余像素不动 -->
+  <main class="layout layout-even workspace-view" id="workspace-bgswap" data-workspace-view="bgswap" hidden>
+    <section class="panel panel-form">
+      <div class="panel-header">
+        <div class="sec-label"><span class="sec-no">01</span><h2>背景替换 <span class="sec-en">Background Swap</span></h2></div>
+        <div class="panel-header-actions">
+          <span class="badge badge-on">背景校色 #1677ff</span>
+          <span class="badge badge-blue">原分辨率</span>
+          <span class="badge badge-neutral">不抠图 · 主体不动</span>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="field">
+          <label for="bgswap-drop">上传图片（JPG/PNG/WebP）</label>
+          <div id="bgswap-drop" class="bgswap-drop" tabindex="0" role="button" aria-label="上传图片，点击或拖拽">
+            <div class="bgswap-drop-icon">⇪</div>
+            <div class="bgswap-drop-text">点击或拖拽图片到这里</div>
+            <div class="bgswap-drop-hint">背景会被统一为精确 #1677ff，画面其余部分保持原样，不缩放尺寸</div>
+          </div>
+          <input type="file" id="bgswap-input" accept="image/*" hidden>
+        </div>
+        <div class="field">
+          <div class="standard-row">
+            <span class="badge badge-blue">目标色 <b>#1677ff</b></span>
+          </div>
+          <p class="hint">程序检测图片真实背景色，把全图接近背景的像素（含与背景同色的内部块）统一为精确 #1677ff；白/浅/深主体与背景差异大，不受影响。无需 AI、无需网络、不上传服务器。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel panel-result">
+      <div class="panel-header">
+        <div class="sec-label"><span class="sec-no">02</span><h2>处理结果 <span class="sec-en">Result</span></h2></div>
+        <div class="panel-header-actions">
+          <span id="bgswap-meta" class="badge badge-neutral" hidden></span>
+        </div>
+      </div>
+      <div class="panel-body bgswap-compare">
+        <figure class="bgswap-frame">
+          <figcaption>原图</figcaption>
+          <img id="bgswap-origin" alt="原图" hidden>
+          <div id="bgswap-origin-empty" class="bgswap-empty">尚未上传</div>
+        </figure>
+        <figure class="bgswap-frame">
+          <figcaption>背景替换为 #1677ff</figcaption>
+          <img id="bgswap-result" alt="处理后" hidden>
+          <div id="bgswap-result-empty" class="bgswap-empty">等待处理…</div>
+        </figure>
+      </div>
+      <div id="bgswap-actions" class="panel-footer bgswap-actions" hidden>
+        <button id="bgswap-download" class="btn btn-primary">下载 PNG</button>
+        <span id="bgswap-detect" class="bgswap-detect"></span>
+      </div>
+    </section>
+  </main>
+  </div>
+
+  <footer class="jl-foot">
+    <span>蓝底工坊 · Blue Ground Atelier —— 生成、重绘、背景替换全部在本机完成</span>
+  </footer>
+</div>
+
+<!-- AI 提示词确认弹窗 -->
+<div id="modal-prompt-review" class="modal" hidden>
+  <div class="modal-card modal-card-wide">
+    <div class="modal-header">
+      <h3>AI 规划的绘图提示词</h3>
+      <button id="btn-close-prompt-review" class="btn btn-line btn-icon">×</button>
+    </div>
+    <div class="modal-body">
+      <p class="hint prompt-review-hint">
+        由 <b id="prompt-review-model"></b> 生成 · 可直接编辑文字 · 确认后将自动附加输出技术契约（#1677ff 校色、底部留白、数据精确等硬规则）再交给图像模型。
+      </p>
+      <textarea id="prompt-review-text" rows="16" spellcheck="false"></textarea>
+    </div>
+    <div class="modal-footer">
+      <button id="btn-replan-prompt" class="btn btn-line">重新规划</button>
+      <button id="btn-confirm-prompt" class="btn btn-primary">确认，开始生成图像</button>
+    </div>
+  </div>
+</div>
+
+<!-- 参考图库分类弹窗 -->
+<div id="modal-ref-categories" class="modal" hidden>
+  <div class="modal-card modal-card-wide">
+    <div class="modal-header">
+      <h3>参考图分类</h3>
+      <button id="btn-close-ref-categories" class="btn btn-line btn-icon">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="category-create-row">
+        <input type="text" id="inp-new-ref-category" maxlength="30" placeholder="输入新分类名称">
+        <button id="btn-add-ref-category" class="btn btn-primary">新建分类</button>
+      </div>
+      <p class="hint category-hint">删除分类不会删除图片，分类内图片会自动移到“未分类”。</p>
+      <div id="ref-category-list" class="ref-category-list"></div>
+    </div>
+  </div>
+</div>
+
+<div id="toast-box" class="toast-box"></div>
+</div>
+
+<!-- ============ 业务四：异动（今日异动 + 后市观点 图片生成） ============ -->
+<div class="view" id="view-yidong">
+  <div class="yd-wrap">
+    <header class="yd-hero">
+      <div class="yd-hero-txt">
+        <b>异动点评图</b>
+        <span>上方输入框只做文字记录，不会出现在图片上；图片上的文字在「图片文案」里单独输入，自动排成蓝底点评图：上半「今天发生了什么？」按条目呈现，下半「后市怎么看？」做单段结论，固定 662×436，一键下载 PNG。</span>
+      </div>
+      <div class="yd-hero-tip">固定输出尺寸 <b>662 × 436</b></div>
+    </header>
+
+    <div class="yd-grid">
+      <!-- 模块一：今天发生了什么 -->
+      <section class="yd-module">
+        <div class="yd-module-head">
+          <h2>今天发生了什么？</h2>
+          <p class="yd-module-hint">这里只是文字记录区，输入的内容不会出现在图片上。图片上的文字请在下面的「图片文案」里单独输入。</p>
+        </div>
+        <textarea id="yd-note-events" class="yd-input yd-input-note" rows="4" spellcheck="false" placeholder="随手记录今天的异动要点、备选说法、素材链接……（不渲染到图片）"></textarea>
+
+        <div class="yd-sub">
+          <span class="yd-sub-label">图片文案</span>
+          <span class="yd-sub-tip">多条异动用空行分隔；每段第一行作小标题，其余作正文。</span>
+        </div>
+        <textarea id="yd-input-events" class="yd-input" rows="9" spellcheck="false" placeholder="第一行写小标题&#10;第二行起写正文……&#10;&#10;下一条异动的小标题&#10;正文……"></textarea>
+        <div class="yd-toolbar">
+          <span class="yd-count" id="yd-count-events">0 条</span>
+          <button class="yd-btn yd-btn-ghost" id="yd-clear-events" type="button">清空</button>
+          <button class="yd-btn yd-btn-primary" id="yd-download-events" type="button">下载图片</button>
+        </div>
+        <div class="yd-preview">
+          <div class="yd-stage" id="yd-stage-events">
+            <div class="yd-canvas" id="yd-canvas-events"></div>
+          </div>
+        </div>
+        <div class="yd-layout" id="yd-layout-events">
+          <span class="yd-layout-title">排版微调</span>
+          <label class="yd-field"><span>字号</span><input class="yd-range" type="range" min="11" max="48" step="1" data-role="size"><input class="yd-num" type="number" min="11" max="48" step="1" data-out="size" title="可直接输入字号"></label>
+          <label class="yd-check"><input type="checkbox" data-role="auto"> 自动铺满</label>
+          <div class="yd-field"><span>位置</span><span class="yd-seg" data-role="valign"><button type="button" data-val="top">上</button><button type="button" data-val="center" class="on">中</button><button type="button" data-val="bottom">下</button></span></div>
+          <label class="yd-field"><span>行距</span><input class="yd-range" type="range" min="1.2" max="2.6" step="0.05" data-role="lh"><input class="yd-num" type="number" min="1.2" max="2.6" step="0.05" data-out="lh" title="可直接输入行距"></label>
+        </div>
+      </section>
+
+      <!-- 模块二：后市怎么看 -->
+      <section class="yd-module">
+        <div class="yd-module-head">
+          <h2>后市怎么看？</h2>
+          <p class="yd-module-hint">这里只是文字记录区，输入的内容不会出现在图片上。图片上的文字请在下面的「图片文案」里单独输入。</p>
+        </div>
+        <textarea id="yd-note-outlook" class="yd-input yd-input-note" rows="4" spellcheck="false" placeholder="随手记录后市观点草稿、待确认的数据……（不渲染到图片）"></textarea>
+
+        <div class="yd-sub">
+          <span class="yd-sub-label">图片文案</span>
+          <span class="yd-sub-tip">一段结论即可，支持换行。</span>
+        </div>
+        <textarea id="yd-input-outlook" class="yd-input" rows="9" spellcheck="false" placeholder="整体来看，今日调整是……"></textarea>
+        <div class="yd-toolbar">
+          <span class="yd-count" id="yd-count-outlook">0 字</span>
+          <button class="yd-btn yd-btn-ghost" id="yd-clear-outlook" type="button">清空</button>
+          <button class="yd-btn yd-btn-primary" id="yd-download-outlook" type="button">下载图片</button>
+        </div>
+        <div class="yd-preview">
+          <div class="yd-stage" id="yd-stage-outlook">
+            <div class="yd-canvas" id="yd-canvas-outlook"></div>
+          </div>
+        </div>
+        <div class="yd-layout" id="yd-layout-outlook">
+          <span class="yd-layout-title">排版微调</span>
+          <label class="yd-field"><span>字号</span><input class="yd-range" type="range" min="11" max="48" step="1" data-role="size"><input class="yd-num" type="number" min="11" max="48" step="1" data-out="size" title="可直接输入字号"></label>
+          <label class="yd-check"><input type="checkbox" data-role="auto"> 自动铺满</label>
+          <div class="yd-field"><span>位置</span><span class="yd-seg" data-role="valign"><button type="button" data-val="top">上</button><button type="button" data-val="center" class="on">中</button><button type="button" data-val="bottom">下</button></span></div>
+          <label class="yd-field"><span>行距</span><input class="yd-range" type="range" min="1.2" max="2.6" step="0.05" data-role="lh"><input class="yd-num" type="number" min="1.2" max="2.6" step="0.05" data-out="lh" title="可直接输入行距"></label>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 板块：拼版画布（独立顶级模块） ============ -->
+<div class="view" id="view-canvas">
+  <div class="cv-root">
+    <header class="cv-top">
+      <div class="cv-title">
+        <b id="cvProjectName" title="点击重命名">未命名画布</b>
+        <span id="cvMeta">1080 × 1440</span>
+        <span id="cvSaveState" class="cv-save-state">已保存</span>
+      </div>
+      <div class="cv-top-actions">
+        <select id="cvSizePreset" class="cv-select"></select>
+        <button id="cvProjectBtn" class="cv-btn" type="button">我的画布</button>
+        <button id="cvTemplateBtn" class="cv-btn" type="button">模板库</button>
+        <button id="cvBackupBtn" class="cv-btn" type="button" title="导出可再次编辑的工程文件">备份工程</button>
+        <button id="cvImportBtn" class="cv-btn" type="button" title="导入 .cvjson 可编辑工程">导入</button>
+        <button id="cvHelpBtn" class="cv-btn cv-help-btn" type="button" title="新手教程与快捷键">？新手帮助</button>
+        <button id="cvSaveBtn" class="cv-btn" type="button">保存</button>
+        <button id="cvExportBtn" class="cv-btn is-primary" type="button">导出</button>
+      </div>
+    </header>
+
+    <div class="cv-toolbar">
+      <div class="cv-tools" id="cvTools">
+        <button data-tool="select" class="on" type="button" title="选择 (V)">选择</button>
+        <button data-tool="text" type="button" title="文字 (T)">文字</button>
+        <button data-tool="rect" type="button" title="矩形 (R)">矩形</button>
+        <button data-tool="circle" type="button" title="圆形 (O)">圆</button>
+        <button data-tool="line" type="button" title="直线 (L)">直线</button>
+        <button data-tool="arrow" type="button" title="箭头 (A)，按住 Shift 可画水平/垂直箭头">箭头</button>
+        <button data-tool="pen" type="button" title="自由画笔 (P)">画笔</button>
+        <button data-tool="image" type="button" title="插入图片，也可直接拖入或 Ctrl+V">图片</button>
+        <button id="cvAddQr" type="button" title="插入二维码">二维码</button>
+        <button id="cvAddSticker" type="button" title="插入贴纸">贴纸</button>
+      </div>
+      <div class="cv-sep"></div>
+      <div class="cv-btns">
+        <button id="cvUndo" type="button" disabled>撤销</button>
+        <button id="cvRedo" type="button" disabled>重做</button>
+      </div>
+      <div class="cv-sep"></div>
+      <div class="cv-btns" id="cvAlign">
+        <button data-align="left" type="button" title="左对齐">⇤</button>
+        <button data-align="hcenter" type="button" title="水平居中">↔</button>
+        <button data-align="right" type="button" title="右对齐">⇥</button>
+        <button data-align="top" type="button" title="顶部对齐">⇡</button>
+        <button data-align="vcenter" type="button" title="垂直居中">↕</button>
+        <button data-align="bottom" type="button" title="底部对齐">⇣</button>
+        <button data-align="hdist" type="button" title="水平等距">⋯</button>
+        <button data-align="vdist" type="button" title="垂直等距">⋮</button>
+      </div>
+      <div class="cv-sep"></div>
+      <div class="cv-btns" id="cvLayerOps">
+        <button data-op="front" type="button" title="置顶">置顶</button>
+        <button data-op="back" type="button" title="置底">置底</button>
+        <button data-op="up" type="button" title="上移一层">上移</button>
+        <button data-op="down" type="button" title="下移一层">下移</button>
+      </div>
+      <div class="cv-btns">
+        <button id="cvGroup" type="button" title="编组 Ctrl+G">编组</button>
+        <button id="cvUngroup" type="button" title="解组">解组</button>
+        <button id="cvLock" type="button" title="锁定/解锁">锁定</button>
+        <button id="cvHide" type="button" title="隐藏/显示">隐藏</button>
+        <button id="cvDelete" class="is-danger" type="button" title="删除 Delete">删除</button>
+      </div>
+      <div class="cv-sp"></div>
+      <div class="cv-btns">
+        <button id="cvSnapBtn" class="on" type="button" title="开关智能吸附">吸附</button>
+        <button id="cvGridBtn" type="button" title="显示 / 隐藏网格">网格</button>
+        <button id="cvMultiExport" type="button" title="一次导出多个尺寸">多尺寸</button>
+      </div>
+      <div class="cv-zoom">
+        <button id="cvZoomOut" type="button" title="缩小">−</button>
+        <span id="cvZoomVal">100%</span>
+        <button id="cvZoomIn" type="button" title="放大">+</button>
+        <button id="cvFit" type="button" title="适应窗口">适应</button>
+      </div>
+    </div>
+
+    <div class="cv-pagebar" id="cvPages"></div>
+
+    <div class="cv-main">
+      <aside class="cv-side cv-side-left">
+        <div class="cv-side-tabs" id="cvSideTabs">
+          <button data-pane="assets" class="on" type="button">素材</button>
+          <button data-pane="layers" type="button">图层</button>
+        </div>
+        <div class="cv-pane" data-pane="assets">
+          <div class="cv-asset-launch">
+            <button id="cvAssetOpen" class="cv-asset-open" type="button">
+              <b>从素材库选图</b>
+              <span>搜索、按产品 / 来源筛选，可一次选多张</span>
+            </button>
+            <button id="cvAssetUpload" class="cv-btn" type="button">上传本地图片</button>
+            <p class="cv-asset-hint">选中的图片会插入当前页面，之后可直接拖动、缩放、替换。</p>
+          </div>
+        </div>
+        <div class="cv-pane" data-pane="layers" hidden>
+          <div id="cvLayerList" class="cv-layers"></div>
+        </div>
+      </aside>
+
+      <section class="cv-stage" id="cvStage">
+        <div class="cv-scroll" id="cvScroll">
+          <div class="cv-canvas-wrap" id="cvCanvasWrap">
+            <canvas id="cvRulerH" class="cv-ruler cv-ruler-h"></canvas>
+            <canvas id="cvRulerV" class="cv-ruler cv-ruler-v"></canvas>
+            <div class="cv-canvas-inner">
+              <canvas id="cvCanvas"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="cv-side cv-side-right">
+        <div class="cv-panel-title">属性</div>
+        <div id="cvProps" class="cv-props"></div>
+      </aside>
+    </div>
+
+    <footer class="cv-status">
+      <span id="cvHint">选中对象后可在右侧改属性；从标尺拖出参考线，Ctrl+滚轮缩放</span>
+      <span id="cvPos"></span>
+    </footer>
+  </div>
+</div>
+
+<!-- ============ 板块：PS 画布（/pscanvas/ 独立页面，全尺寸 iframe 嵌入） ============ -->
+<div class="view" id="view-pscanvas" style="padding:0;overflow:hidden">
+  <iframe id="psFrame" src="/pscanvas/" title="PS 画布" style="width:100%;height:100%;border:0;display:block;background:#0e1014"></iframe>
+</div>
+<div class="view" id="view-assets">
+  <div class="as-wrap">
+    <div class="as-switch" id="asSwitch">
+      <button type="button" data-pane="image" class="on">图片素材库</button>
+      <button type="button" data-pane="lib">组件库</button>
+      <button type="button" data-pane="style">风格库</button>
+    </div>
+
+    <div class="as-pane" data-pane="image">
+      <header class="as-hero">
+        <div class="as-hero-txt">
+          <b>图片素材库</b>
+          <span>留存、首购、拦截、异动的图片都汇总在这里：可按来源、产品、日期筛选；点开可以改尺寸、裁切，或接 AI 重绘（支持透明底）。也可以把图片直接拖进来或 Ctrl+V 粘贴上传。</span>
+        </div>
+        <div class="as-hero-actions">
+          <button class="as-btn as-btn-primary" id="asUploadBtn" type="button">+ 上传素材</button>
+          <input id="asUploadFile" type="file" accept="image/*" multiple hidden>
+        </div>
+      </header>
+
+      <div class="as-toolbar">
+        <div class="as-tabs" id="asTabs">
+          <button data-source="all" class="on">全部</button>
+          <button data-source="general">通用素材区</button>
+          <button data-source="chiying">留存</button>
+          <button data-source="firstbuy">首购</button>
+          <button data-source="jielan">拦截</button>
+          <button data-source="yidong">异动</button>
+          <button data-source="push">推产品</button>
+        </div>
+        <div class="as-filters">
+          <select id="asProduct"><option value="">全部产品</option></select>
+          <input id="asDate" type="date">
+          <input id="asSearch" type="search" placeholder="搜索产品 / 位置 / 标签">
+          <button class="as-btn as-btn-ghost" id="asRefresh" type="button">刷新</button>
+          <button class="as-btn as-btn-ghost" id="asTrash" type="button">回收站</button>
+        </div>
+      </div>
+
+      <div class="as-styles" id="asStyles" style="display:none"></div>
+      <div class="as-styles" id="asTypes" style="display:none"></div>
+
+      <div class="as-grid" id="asGrid"></div>
+      <div class="as-empty" id="asEmpty">还没有素材。导入底稿会自动出现在这里，也可以点右上角「上传素材」自己加。</div>
+    </div>
+
+    <div class="as-pane" data-pane="lib" hidden>
+      <header class="as-hero">
+        <div class="as-hero-txt">
+          <b>组件库 · 可编辑组件</b>
+          <span>把做持营、推产品里常用的楼层组件沉淀成通用素材：单个组件或整层版式都能存进来，点开可改字段、点字改字、换组件类型与宽度；图片素材里带图层的也能一键转化进来，换到别的业务模块随取随用。</span>
+        </div>
+        <div class="as-hero-actions">
+          <button class="as-btn as-btn-primary" id="clNew" type="button">创造组件</button>
+        </div>
+      </header>
+
+      <div class="as-toolbar">
+        <div class="as-tabs" id="clTabs">
+          <button data-group="all" class="on">全部</button>
+          <button data-group="text">文字</button>
+          <button data-group="data">数据</button>
+          <button data-group="chart">图表</button>
+          <button data-group="media">媒体</button>
+          <button data-group="hero">头图</button>
+          <button data-group="style">样式</button>
+          <button data-group="layout">排版</button>
+          <button data-group="floor">整层版式</button>
+          <button data-group="custom">自定义</button>
+        </div>
+        <div class="as-filters">
+          <input id="clSearch" type="search" placeholder="搜索组件名 / 标签">
+        </div>
+      </div>
+
+      <div class="cl-grid" id="clGrid"></div>
+      <div class="as-empty" id="clEmpty" hidden>组件库还是空的。点右上「+ 新建组件」手搓一个，或从「预置版式」一键成层，也可以把图片素材里的图层转化进来。</div>
+    </div>
+
+    <div class="as-pane" data-pane="style" hidden>
+      <header class="as-hero">
+        <div class="as-hero-txt">
+          <b>风格库 · 楼层皮肤</b>
+          <span>组件库解决「放什么」，风格库解决「长什么样」。上传一张头图，再分别上传热点楼层和普通楼层截图，AI 复刻出两张卡片样式图：卡片外壳 + 楼层大标题 + 楼层小标题。正文、图片、风险提示不进皮，文稿渲染时再填；皮可拖动缩放编辑，确认后固定成风格。</span>
+        </div>
+        <div class="as-hero-actions">
+          <button class="as-btn as-btn-primary" id="slNewStyle" type="button">＋ 复刻风格（头图 + 两张楼层皮）</button>
+          <button class="as-btn as-btn-ghost" id="slGenDoc" type="button">文稿生成长图</button>
+          <button class="as-btn as-btn-ghost" id="slHelp" type="button">使用说明</button>
+        </div>
+      </header>
+
+      <div class="as-toolbar">
+        <div class="as-tabs" id="slTabs">
+          <button data-type="all" class="on">全部风格</button>
+          <button data-type="hero">头图</button>
+          <button data-type="hot">热点楼层</button>
+          <button data-type="normal">普通楼层</button>
+        </div>
+        <div class="as-filters">
+          <span class="sl-note" id="slNote">风格为固定皮肤，改内容请回组件库</span>
+        </div>
+      </div>
+
+      <div class="sl-grid" id="slGrid"></div>
+      <div class="as-empty" id="slEmpty" hidden>暂时没有可用风格。</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 业务六：图表（Excel 式：输入数据 → 生成图表组件 → 动态修改） ============ -->
+<div class="view" id="view-charts"></div>
+
+<!-- ============ 板块二：社区（社区文章：栏目归档 + 内容策略 + 生成助手 + 流程可视化） ============ -->
+<div class="view" id="view-community">
+  <div class="cm-layout">
+    <aside class="cm-rail">
+      <div class="cm-rail-brand"><span class="cm-rail-mark">CM</span><div><b>社区文章</b><small>CONTENT INTELLIGENCE</small></div></div>
+      <div class="cm-rail-caption">栏目内容工作区</div>
+      <nav class="cm-tabs" id="cmTabs" aria-label="社区文章页面">
+        <button class="cm-tab is-active" type="button" data-tab="columns"><span class="cm-tab-no">01</span><span class="cm-tab-copy"><b>栏目管理</b><small>建栏目与归档</small></span></button>
+        <button class="cm-tab" type="button" data-tab="articles"><span class="cm-tab-no">02</span><span class="cm-tab-copy"><b>文章库</b><small>检索与单篇分析</small></span></button>
+        <button class="cm-tab" type="button" data-tab="knowledge"><span class="cm-tab-no">03</span><span class="cm-tab-copy"><b>知识库</b><small>真实语句分类</small></span></button>
+        <button class="cm-tab" type="button" data-tab="profile"><span class="cm-tab-no">04</span><span class="cm-tab-copy"><b>内容策略</b><small>调性与情境打法</small></span></button>
+        <button class="cm-tab" type="button" data-tab="generate"><span class="cm-tab-no">05</span><span class="cm-tab-copy"><b>生成助手</b><small>按栏目策略写新文</small></span></button>
+        <button class="cm-tab" type="button" data-tab="score"><span class="cm-tab-no">06</span><span class="cm-tab-copy"><b>文章打分</b><small>按栏目特性评稿</small></span></button>
+      </nav>
+      <div class="cm-rail-data">
+        <div class="cm-rail-data-head"><span>内容快照</span><i id="cmRailDot"></i></div>
+        <strong id="cmRailNum">—</strong>
+        <span id="cmRailMeta">等待数据</span>
+        <dl>
+          <div><dt>栏目</dt><dd id="cmRailCols">—</dd></div>
+          <div><dt>已分析</dt><dd id="cmRailAnalyzed">—</dd></div>
+          <div><dt>归一概念</dt><dd id="cmRailConcepts">—</dd></div>
+        </dl>
+      </div>
+      <div class="cm-rail-foot">内容仅用于内部投教归档<br>不构成任何投资建议</div>
+    </aside>
+
+    <main class="cm-main">
+      <header class="cm-topbar">
+        <div>
+          <span class="cm-eyebrow">CONTENT INTELLIGENCE</span>
+          <h1>社区文章</h1>
+          <p>栏目调性 · 不同行情下的表达打法 · 增量证据沉淀</p>
+        </div>
+        <div class="cm-top-actions">
+          <button class="cm-btn" id="cmRebuildBtn" type="button">本地更新策略</button>
+          <button class="cm-btn cm-btn-primary" id="cmUploadBtn" type="button">+ 上传文章 (docx)</button>
+          <input id="cmUploadFile" type="file" accept=".docx" hidden>
+        </div>
+      </header>
+
+      <section class="cm-metrics-strip" id="cmKpis"></section>
+
+      <!-- 流程可视化：分析流水线 / 重建流水线 / 生成流水线 -->
+      <section class="cm-flow" id="cmFlow" hidden>
+        <div class="cm-flow-head">
+          <b id="cmFlowTitle">流程</b>
+          <span class="cm-flow-status" id="cmFlowStatus"></span>
+          <button class="cm-btn cm-btn-ghost cm-flow-zoom" id="cmFlowZoom" type="button">放大</button>
+        </div>
+        <div class="cm-flow-nodes" id="cmFlowNodes"></div>
+        <div class="cm-flow-log" id="cmFlowLog"></div>
+        <div class="cm-flow-detail" id="cmFlowDetail" hidden>
+          <div class="cm-flow-detail-head">
+            <b id="cmFlowDetailTitle">步骤详情</b>
+            <span>
+              <button class="cm-btn cm-btn-ghost" id="cmFlowDetailCopy" type="button">复制</button>
+              <button class="cm-btn cm-btn-ghost" id="cmFlowDetailClose" type="button">关闭</button>
+            </span>
+          </div>
+          <pre class="cm-flow-detail-body" id="cmFlowDetailBody"></pre>
+        </div>
+      </section>
+
+      <div class="cm-pages">
+        <!-- 页面一：栏目管理 -->
+        <div class="cm-page is-active" data-cm-page="columns">
+          <section class="cm-surface">
+            <div class="cm-block-head">
+              <div><h2>新建栏目</h2><p>栏目是内容策略的最小单位，每个栏目独立沉淀调性与打法</p></div>
+            </div>
+            <div class="cm-newcol">
+              <input id="cmNewColName" type="text" placeholder="新栏目名称，如「市场解读」">
+              <input id="cmNewColDesc" type="text" placeholder="一句话说明这个栏目（选填）">
+              <button class="cm-btn cm-btn-primary" id="cmAddColBtn" type="button">新建栏目</button>
+            </div>
+          </section>
+
+          <section class="cm-surface">
+            <div class="cm-block-head">
+              <div><h2>栏目列表</h2><p>显示文章数、已分析数与最近更新时间</p></div>
+              <span class="cm-table-badge" id="cmColCount">—</span>
+            </div>
+            <div class="cm-col-list" id="cmColList"></div>
+            <div class="cm-empty" id="cmColEmpty">还没有栏目。先在上方新建一个栏目（例如「市场解读」「产品投教」），再上传该栏目的文章。</div>
+          </section>
+        </div>
+
+        <!-- 页面二：文章库 -->
+        <div class="cm-page" data-cm-page="articles" hidden>
+          <section class="cm-surface">
+            <div class="cm-block-head">
+              <div><h2>文章库</h2><p>按栏目、标题、标签检索；点卡片查看详情或重新分析</p></div>
+              <span class="cm-table-badge" id="cmArtCount">—</span>
+            </div>
+            <div class="cm-bar">
+              <select id="cmArtColFilter"><option value="">全部栏目</option></select>
+              <input id="cmArtSearch" type="search" placeholder="搜索标题 / 标签 / 情境">
+              <button class="cm-btn cm-btn-ghost" id="cmArtRefresh" type="button">刷新</button>
+              <button class="cm-btn" id="cmArtNewCol" type="button">+ 新建栏目</button>
+            </div>
+            <div class="cm-art-list" id="cmArtList"></div>
+            <div class="cm-empty" id="cmArtEmpty">这个栏目还没有文章。点右上角「上传文章 (docx)」，选择栏目后上传，AI 会自动分析并归纳；若还没有栏目，点上方「+ 新建栏目」先建一个。</div>
+          </section>
+        </div>
+
+        <!-- 页面三：知识库 -->
+        <div class="cm-page" data-cm-page="knowledge" hidden>
+          <section class="cm-surface">
+            <div class="cm-block-head">
+              <div><h2>知识库 · 可复用话术库</h2><p>只沉淀「换个行情、换个日期还能用」的表达。三类都算可复用，分开归类：讲指数工具（宽基、行业指数、跟踪方式）、讲基金产品（ETF、费率、定投、仓位）、讲金融知识（复利、估值、风险溢价）；「某种行情下该怎么表达」这类条件化说法也保留，但按市场情境分开。只有写死当期事实的句子（具体涨跌数字、具体日期时点、具体政策与财报事件）会被剔除。点「AI 总结可复用话术」，模型会按「内容轴 × 市场情境 × 表达功能」把句子抽象成带 ＿＿ 占位符的话术模板</p></div>
+              <div class="cm-head-actions">
+                <select id="cmKbCol"></select>
+                <button class="cm-btn cm-btn-ghost" id="cmKbRefresh" type="button">重新扫描</button>
+                <button class="cm-btn cm-btn-primary" id="cmKbAiRun" type="button">AI 总结可复用话术</button>
+              </div>
+            </div>
+            <p class="cm-kb-meta" id="cmKbMeta">选择栏目后自动扫描</p>
+            <div class="cm-kb-ai" id="cmKbAi" hidden></div>
+            <div class="cm-kb-ref-head" id="cmKbRefHead" hidden>原句参考（只作语感示例，不直接复用）</div>
+            <div class="cm-kb-tools">
+              <div class="cm-kb-tabs" id="cmKbTabs"></div>
+              <input class="cm-kb-search" id="cmKbSearch" type="search" placeholder="搜句子关键词，如 共情 / 定投 / 估值" />
+            </div>
+            <div class="cm-kb-filter-row">
+              <span class="cm-kb-filter-label">内容</span>
+              <div class="cm-kb-tabs" id="cmKbSubjTabs"></div>
+            </div>
+            <div class="cm-kb-filter-row">
+              <span class="cm-kb-filter-label">情境</span>
+              <div class="cm-kb-tabs" id="cmKbSceneTabs"></div>
+            </div>
+            <div class="cm-kb-list" id="cmKbGrid"></div>
+            <div class="cm-empty" id="cmKbEmpty" hidden>这个栏目还没有可扫描的正文。先上传 docx，文章入库后这里会自动分句、剔除当期事实句。</div>
+            <p class="cm-kb-foot">本地只做两件事：分句、剔除写死当期事实的句子（具体数字 / 具体时点 / 当期事件），不调模型、不重跑历史。指数、基金产品、投教知识与条件化的行情表达都会留下来并按内容轴、市场情境归类。点「AI 总结可复用话术」才调用 1 次模型，按内容轴 × 场景 × 功能抽象出带 ＿＿ 的句式模板；生成助手写新文章时只注入模板与写作风格，不搬运历史数据。</p>
+          </section>
+        </div>
+
+        <!-- 页面四：内容策略 -->
+        <div class="cm-page" data-cm-page="profile" hidden>
+          <section class="cm-surface">
+            <div class="cm-block-head">
+              <div><h2>栏目内容策略</h2><p id="cmProfTip">「AI 重新复盘栏目」是这个页面的主体：模型基于已有证据做一次完整复盘，只调用 1 次；「本地更新策略」只做本地聚合，作为复盘的输入参考。两者都不重跑历史文章</p></div>
+              <div class="cm-head-actions">
+                <select id="cmProfColSelect"></select>
+                <button class="cm-btn cm-btn-ghost" id="cmProfRebuild" type="button">本地更新策略</button>
+                <button class="cm-btn cm-btn-primary" id="cmProfSynthesize" type="button">AI 重新复盘栏目</button>
+              </div>
+            </div>
+            <div class="cm-profile" id="cmProfileBody"></div>
+            <div class="cm-empty" id="cmProfEmpty">先上传几篇该栏目的文章，AI 分析后这里会显示栏目调性、不同行情下的表达打法与内容缺口。</div>
+          </section>
+        </div>
+
+        <!-- 页面四：生成助手 -->
+        <div class="cm-page" data-cm-page="generate" hidden>
+          <section class="cm-surface">
+            <div class="cm-block-head">
+              <div><h2>生成助手</h2><p>先读栏目策略，再按当前行情与读者心理动笔</p></div>
+            </div>
+            <div class="cm-gen-grid">
+              <div class="cm-gen-form">
+                <label>栏目<select id="cmGenCol"></select></label>
+                <label>市场情境<select id="cmGenScene"></select></label>
+                <div class="cm-gen-ratio-box">
+                  <div class="cm-gen-ratio-head">
+                    <span>篇幅参考分布</span>
+                    <small id="cmGenRatioHint">历史分布参考，写的时候按素材自己判断</small>
+                    <b id="cmGenRatioSum"></b>
+                  </div>
+                  <div class="cm-gen-ratio-mode">
+                    <button class="cm-btn cm-btn-ghost is-active" id="cmGenRatioManual" type="button">我自己调</button>
+                    <button class="cm-btn cm-btn-ghost" id="cmGenRatioAi" type="button">让 AI 按素材判断</button>
+                  </div>
+                  <div class="cm-gen-ratio" id="cmGenRatio"></div>
+                  <button class="cm-btn cm-btn-ghost cm-gen-ratio-reset" id="cmGenRatioReset" type="button" hidden>恢复该情境历史分布</button>
+                </div>
+                <label>目标产品<input id="cmGenProduct" type="text" placeholder="如 中证500 / 主动权益 / 债券（选填）"></label>
+                <label>素材<textarea id="cmGenMaterial" rows="6" placeholder="粘贴你手头的素材、数据、新闻要点……"></textarea></label>
+                <label>要求<textarea id="cmGenRequirement" rows="4" placeholder="优先级最高，比如「800字」「1000-1200字」，会覆盖栏目默认字数；也可以写重点、语气、必须提到的点……"></textarea></label>
+                <div class="cm-gen-actions">
+                  <button class="cm-btn cm-btn-primary" id="cmGenBtn" type="button">生成文章</button>
+                </div>
+                <p class="cm-gen-hint">点一下直接出整篇：AI 先写好大纲（每一块要讲什么、靠哪句素材撑住），再照着大纲把正文一次写完，最后再拿本栏目已发的文章当尺子，把整篇的口气和节奏重说一遍。中间每一步都能点开看，右上角可放大。</p>
+              </div>
+              <div class="cm-gen-out">
+                <div class="cm-gen-outline" id="cmGenOutline" hidden></div>
+                <div class="cm-gen-out-head"><span>生成结果</span><span class="cm-kb-refs" id="cmGenRefs"></span><button class="cm-btn cm-btn-ghost" id="cmGenCopy" type="button">复制</button></div>
+                <div class="cm-gen-text" id="cmGenOutput">生成的正文会出现在这里。</div>
+                <div class="cm-gen-score" id="cmGenScore" hidden></div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- 页面六：文章打分 -->
+        <div class="cm-page" data-cm-page="score" hidden>
+          <section class="cm-surface">
+            <div class="cm-block-head">
+              <div><h2>文章打分</h2><p>只看两件事：像不像这个栏目同一个人在写、这篇文章本身成不成立。四维：文风基线 30 / 情境适配 30 / 篇幅分配 25 / 合规底线 15；篇幅分配不按历史百分比偏差扣分，只看篇幅有没有用在最需要的地方；不选栏目则按投教通用标准评</p></div>
+              <span class="cm-table-badge" id="cmScoreBadge">未评分</span>
+            </div>
+            <div class="cm-score-grid">
+              <div class="cm-score-form">
+                <label>栏目<select id="cmScoreCol"><option value="">不指定栏目（通用标准）</option></select></label>
+                <label>市场情境<select id="cmScoreScene"></select></label>
+                <label>文章标题<input id="cmScoreTitle" type="text" placeholder="选填，帮助模型判断主题"></label>
+                <label>正文<textarea id="cmScoreText" rows="14" placeholder="粘贴要评分的文章正文，至少 120 字……"></textarea></label>
+                <div class="cm-score-actions">
+                  <button class="cm-btn cm-btn-primary" id="cmScoreBtn" type="button">开始打分</button>
+                  <button class="cm-btn cm-btn-ghost" id="cmScoreClear" type="button">清空</button>
+                  <span class="cm-score-chars" id="cmScoreChars">0 字</span>
+                </div>
+                <div class="cm-score-pipeline" id="cmScorePipeline"></div>
+              </div>
+              <div class="cm-score-out">
+                <div class="cm-score-empty" id="cmScoreEmpty">打分结果会出现在这里：总分与分档、四个维度的判定与具体改法、最该改的 3 处和已经做好的地方。</div>
+                <div class="cm-score-result" id="cmScoreResult" hidden></div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- 文章详情弹层 -->
+  <div class="cm-modal" id="cmArticleModal" hidden>
+    <div class="cm-modal-mask" data-cm-close></div>
+    <div class="cm-modal-box">
+      <div class="cm-modal-head">
+        <b id="cmModalTitle">文章详情</b>
+        <div class="cm-modal-head-actions">
+          <button class="cm-btn cm-btn-ghost" id="cmModalScore" type="button">AI 打分</button>
+          <button class="cm-btn cm-btn-ghost" id="cmModalReanalyze" type="button">重新分析</button>
+          <button class="cm-modal-x" data-cm-close aria-label="关闭">×</button>
+        </div>
+      </div>
+      <div class="cm-modal-body" id="cmModalBody"></div>
+    </div>
+  </div>
+</div>
+
+<div class="view" id="view-datacenter">
+  <div class="dc-module-switch" id="dcModuleSwitch">
+    <button class="is-active" type="button" data-dc-module="stip"><b>定投测算</b><small>单指数定投 · 8 种模式</small></button>
+    <button type="button" data-dc-module="portfolio"><b>组合测算</b><small>多标的配比 · 再平衡</small></button>
+    <button type="button" data-dc-module="rebound"><b>反弹测算</b><small>历史回撤 · 修复与反弹</small></button>
+  </div>
+  <div id="dcModuleStip">
+  <div class="dc-layout">
+    <aside class="dc-rail">
+      <div class="dc-rail-brand"><span class="dc-rail-mark">DC</span><div><b>数据中心</b><small>INVESTMENT LAB</small></div></div>
+      <div class="dc-rail-caption">定投研究工作区</div>
+      <nav class="dc-tabs" id="dcTabs" aria-label="定投测算页面">
+        <button class="dc-tab is-active" type="button" data-dc-tab="overview"><span class="dc-tab-no">01</span><span class="dc-tab-copy"><b>投资概览</b><small>收益结果与模式对比</small></span></button>
+        <button class="dc-tab" type="button" data-dc-tab="charts"><span class="dc-tab-no">02</span><span class="dc-tab-copy"><b>图表分析</b><small>收益路径与估值信号</small></span></button>
+        <button class="dc-tab" type="button" data-dc-tab="detail"><span class="dc-tab-no">03</span><span class="dc-tab-copy"><b>明细查询</b><small>筛选、定位与导出</small></span></button>
+        <button class="dc-tab" type="button" data-dc-tab="datasrc"><span class="dc-tab-no">04</span><span class="dc-tab-copy"><b>数据源</b><small>iFinD 连接与指标</small></span></button>
+      </nav>
+      <div class="dc-rail-data">
+        <div class="dc-rail-data-head"><span>行情快照</span><i id="dcRailDot"></i></div>
+        <strong id="dcRailClose">—</strong>
+        <span id="dcRailMeta">等待数据</span>
+        <dl><div><dt>历史交易日</dt><dd id="dcRailRows">—</dd></div><div><dt>标的指数</dt><dd id="dcRailIndex">—</dd></div></dl>
+      </div>
+      <div class="dc-rail-foot">数据仅用于投研测算<br>不构成任何投资建议</div>
+    </aside>
+
+    <main class="dc-main">
+      <header class="dc-topbar">
+        <div><span class="dc-eyebrow">SYSTEMATIC INVESTING</span><h1>定投数据测算</h1><p><span id="dcIndexName">中证500</span> · 参数联动重算 · 全量交易日核验 <span id="dcParamTip"></span></p></div>
+        <div class="dc-top-actions"><label class="dc-index-pick"><span>当前指数</span><select id="dcIndexPick" aria-label="切换测算指数"></select></label><button class="dc-btn" id="dcRefresh" type="button">刷新行情</button><button class="dc-btn dc-btn-primary" id="dcRunTop" type="button">重新测算</button></div>
+      </header>
+
+      <section class="dc-param-panel is-collapsed" id="dcParams">
+        <div class="dc-param-bar"><b>测算参数</b><span id="dcParamSummary">参数读取中…</span><button class="dc-param-toggle" id="dcParamToggle" type="button" aria-expanded="false"><span id="dcParamToggleText">展开</span><i>⌄</i></button></div>
+        <div class="dc-param-body">
+          <div class="dc-param-grid">
+            <label class="dc-field"><span>定投周期</span><select id="dcCycle"><option>每日</option><option>每周</option><option>每双周</option><option>每月</option></select></label>
+            <label class="dc-field"><span>每期金额（元）</span><input id="dcAmount" type="number" min="0" step="100" value="1000"></label>
+            <label class="dc-field"><span>定投模式</span><select id="dcMode"></select></label>
+            <label class="dc-field"><span>开始日期</span><input id="dcStart" type="date"></label>
+            <label class="dc-field"><span>结束日期</span><input id="dcEnd" type="date"></label>
+            <label class="dc-field"><span>参考窗口（交易日）</span><input id="dcRefWindow" type="number" min="2" step="1" value="20"></label>
+            <label class="dc-field"><span>最大投入倍数</span><input id="dcMaxMult" type="number" min="0.5" step="0.5" value="3"></label>
+            <label class="dc-field"><span>分位窗口（交易日）</span><input id="dcQuantWindow" type="number" min="2" step="10" value="250"></label>
+            <label class="dc-field"><span>外部信号指标</span><select id="dcSignal"></select></label>
+            <label class="dc-field"><span>分位口径</span><select id="dcBasis"></select></label>
+            <label class="dc-field is-readonly"><span>申购费率</span><input type="text" value="0（本版不计费）" disabled></label>
+          </div>
+          <div class="dc-param-actions"><button class="dc-btn dc-btn-primary" id="dcRun" type="button">应用并测算</button><button class="dc-btn" id="dcReset" type="button">恢复默认</button><span class="dc-param-range" id="dcParamRange"></span></div>
+        </div>
+      </section>
+
+      <div class="dc-pages">
+        <div class="dc-page is-active" data-dc-page="overview">
+          <section class="dc-result-panel"><div class="dc-hero-metrics" id="dcHeroMetrics"></div><div class="dc-result-note" id="dcConclusion"></div></section>
+          <section class="dc-metrics-strip" id="dcKpis"></section>
+          <div class="dc-overview-grid">
+            <section class="dc-surface">
+              <div class="dc-block-head"><div><h2>资产增长路径</h2><p id="dcChart1Sub">累计投入与持仓市值，支持区间缩放</p></div><div class="dc-head-tools"><div class="dc-range" id="dcOverviewRange"><button type="button" data-dc-range="250">近1年</button><button type="button" data-dc-range="750">近3年</button><button type="button" data-dc-range="1250">近5年</button><button type="button" class="is-active" data-dc-range="all">全部</button></div><span class="dc-size-bar" data-dc-sizebar="c1"><span class="dc-size-cap">尺寸</span><input type="text" class="dc-size-input" data-dc-size-w="c1" inputmode="numeric" maxlength="4" placeholder="宽" aria-label="图表宽度（px）" title="填 px 后回车即按该尺寸重排，宽高都留空则恢复自适应"><span class="dc-size-x">×</span><input type="text" class="dc-size-input" data-dc-size-h="c1" inputmode="numeric" maxlength="4" placeholder="高" aria-label="图表高度（px）" title="填 px 后回车即按该尺寸重排，宽高都留空则恢复自适应"><span class="dc-size-unit">px</span></span><button type="button" class="dc-export-btn is-primary" data-dc-export="c1">下载 PNG</button><button type="button" class="dc-export-btn is-ghost" data-dc-preset="c1">预设</button></div></div>
+              <div class="dc-chart-stage"><div class="dc-chart dc-chart-overview" id="dcChart1"></div></div>
+            </section>
+            <section class="dc-surface">
+              <div class="dc-block-head"><div><h2>模式收益对比</h2><p>虚线为同资金一次性投入</p></div><div class="dc-head-tools"><span class="dc-size-bar" data-dc-sizebar="c2"><span class="dc-size-cap">尺寸</span><input type="text" class="dc-size-input" data-dc-size-w="c2" inputmode="numeric" maxlength="4" placeholder="宽" aria-label="图表宽度（px）" title="填 px 后回车即按该尺寸重排，宽高都留空则恢复自适应"><span class="dc-size-x">×</span><input type="text" class="dc-size-input" data-dc-size-h="c2" inputmode="numeric" maxlength="4" placeholder="高" aria-label="图表高度（px）" title="填 px 后回车即按该尺寸重排，宽高都留空则恢复自适应"><span class="dc-size-unit">px</span></span><button type="button" class="dc-export-btn is-primary" data-dc-export="c2">下载 PNG</button><button type="button" class="dc-export-btn is-ghost" data-dc-preset="c2">预设</button></div></div>
+              <div class="dc-chart-stage"><div class="dc-chart dc-chart-overview" id="dcChart2"></div></div>
+            </section>
+          </div>
+          <section class="dc-surface dc-modes-surface">
+            <div class="dc-block-head"><div><h2>8 种定投模式对比</h2><p id="dcModeSub"></p></div><button class="dc-text-btn" type="button" data-dc-goto="detail">核验逐日明细 →</button></div>
+            <div class="dc-table-wrap" id="dcModeTable"></div>
+          </section>
+        </div>
+
+        <div class="dc-page" data-dc-page="charts" hidden>
+          <div class="dc-page-heading"><div><h2>收益与信号分析</h2><p id="dcAnalysisLead">将买入成本、市场行情和估值放在同一时间轴观察</p></div><div class="dc-range" id="dcAnalysisRange"><button type="button" data-dc-range="250">近1年</button><button type="button" data-dc-range="750">近3年</button><button type="button" data-dc-range="1250">近5年</button><button type="button" class="is-active" data-dc-range="all">全部</button></div></div>
+          <section class="dc-surface">
+            <div class="dc-block-head"><div><h2>收益路径：定投 / 一次性 / 指数</h2><p id="dcChart3Sub">按持仓成本口径逐日计算，滚轮或底部滑块缩放</p></div><div class="dc-head-tools"><span class="dc-size-bar" data-dc-sizebar="c3"><span class="dc-size-cap">尺寸</span><input type="text" class="dc-size-input" data-dc-size-w="c3" inputmode="numeric" maxlength="4" placeholder="宽" aria-label="图表宽度（px）" title="填 px 后回车即按该尺寸重排，宽高都留空则恢复自适应"><span class="dc-size-x">×</span><input type="text" class="dc-size-input" data-dc-size-h="c3" inputmode="numeric" maxlength="4" placeholder="高" aria-label="图表高度（px）" title="填 px 后回车即按该尺寸重排，宽高都留空则恢复自适应"><span class="dc-size-unit">px</span></span><button type="button" class="dc-export-btn is-primary" data-dc-export="c3">下载 PNG</button><button type="button" class="dc-export-btn is-ghost" data-dc-preset="c3">预设</button></div></div>
+            <div class="dc-chart-stage"><div class="dc-chart dc-chart-wide" id="dcChart3"></div></div>
+          </section>
+          <div class="dc-analysis-grid">
+            <section class="dc-surface">
+              <div class="dc-block-head"><div><h2>外部信号与历史分位</h2><p id="dcChart4Sub"></p></div><div class="dc-head-tools"><span class="dc-size-bar" data-dc-sizebar="c4"><span class="dc-size-cap">尺寸</span><input type="text" class="dc-size-input" data-dc-size-w="c4" inputmode="numeric" maxlength="4" placeholder="宽" aria-label="图表宽度（px）" title="填 px 后回车即按该尺寸重排，宽高都留空则恢复自适应"><span class="dc-size-x">×</span><input type="text" class="dc-size-input" data-dc-size-h="c4" inputmode="numeric" maxlength="4" placeholder="高" aria-label="图表高度（px）" title="填 px 后回车即按该尺寸重排，宽高都留空则恢复自适应"><span class="dc-size-unit">px</span></span><button type="button" class="dc-export-btn is-primary" data-dc-export="c4">下载 PNG</button><button type="button" class="dc-export-btn is-ghost" data-dc-preset="c4">预设</button></div></div>
+              <div class="dc-chart-stage"><div class="dc-chart dc-chart-signal" id="dcChart4"></div></div>
+            </section>
+            <aside class="dc-surface dc-insight-panel"><div class="dc-block-head"><div><h2>区间诊断</h2><p>由当前测算结果自动归纳</p></div></div><div class="dc-analysis-stats" id="dcAnalysisStats"></div><div class="dc-insight-text" id="dcInsightText"></div></aside>
+          </div>
+        </div>
+
+        <div class="dc-page" data-dc-page="detail" hidden>
+          <section class="dc-surface dc-detail-page">
+            <div class="dc-block-head"><div><h2>定投明细查询</h2><p id="dcDetailSub">全部交易日逐行列示，不再截断</p></div><span class="dc-table-badge">逐日 · 全量</span></div>
+            <div class="dc-detail-tools" id="dcDetailTools"></div>
+            <div class="dc-detail-stats" id="dcDetailStats"></div>
+            <div class="dc-table-wrap dc-detail-wrap" id="dcDetailTable"></div>
+            <div class="dc-pager" id="dcPager"></div>
+            <p class="dc-table-foot">日期列固定显示；支持按年月模糊检索。导出文件包含当前筛选条件下的全部记录，而非仅当前页。</p>
+          </section>
+        </div>
+
+        <div class="dc-page" data-dc-page="datasrc" hidden>
+          <div class="dc-page-heading"><div><h2>数据源</h2><p>三种方式取数：iFinD API、Wind MCP，或直接上传你在本机刷新好的 Excel 测算表；都会写回本地快照，页面不保存或回显明文密钥</p></div></div>
+          <section class="dc-surface dc-datasrc" id="dcDataSrc">
+            <div class="dc-ds-head"><div><span class="dc-ds-state" id="dcDsState">数据源状态读取中…</span><span class="dc-ds-caption" id="dcDsCaption">OFFICIAL DATA API</span></div><div class="dc-ds-actions"><button class="dc-btn" id="dcDsTest" type="button">测试连接</button><button class="dc-btn dc-btn-primary" id="dcDsSave" type="button">保存配置</button></div></div>
+            <div class="dc-provider" id="dcProvider" role="tablist" aria-label="取数来源">
+              <button type="button" data-provider="ifind" class="is-active"><b>iFinD</b><small>收盘价 + 估值信号</small></button>
+              <button type="button" data-provider="wind"><b>Wind MCP</b><small>全历史收盘价</small></button>
+            </div>
+            <div id="dcIfindPanel">
+              <div class="dc-ds-grid"><label class="dc-ds-field">API Base URL<input id="dcDsBase" type="text" placeholder="https://quantapi.51ifind.com/api/v1" autocomplete="off" spellcheck="false"></label><label class="dc-ds-field">Access Token<input id="dcDsAccess" type="password" placeholder="留空表示不修改" autocomplete="new-password" spellcheck="false"></label><label class="dc-ds-field">Refresh Token<input id="dcDsRefresh" type="password" placeholder="留空表示不修改" autocomplete="new-password" spellcheck="false"></label></div>
+              <p class="dc-ds-hint" id="dcDsTip"></p>
+            </div>
+            <div id="dcWindPanel" hidden>
+              <div class="dc-ds-grid dc-ds-grid-2"><label class="dc-ds-field">MCP 服务地址<input id="dcWindUrl" type="text" placeholder="https://mcp.wind.com.cn/vserver_wind_tools/mcp/" autocomplete="off" spellcheck="false"></label><label class="dc-ds-field">API Key<input id="dcWindKey" type="password" placeholder="粘贴 Wind MCP 的 API Key" autocomplete="new-password" spellcheck="false"></label></div>
+              <p class="dc-ds-hint" id="dcWindTip"></p>
+              <details class="dc-wind-guide">
+                <summary>怎么拿到 API Key 并接入 Wind MCP</summary>
+                <div class="dc-wind-guide-body">
+                  <ol>
+                    <li>在 Wind 开放平台申请 MCP 服务，拿到形如 <code>ak_xxx</code> 的 API Key。</li>
+                    <li>把 Key 与服务地址填到上方，点「保存配置」，再点「测试连接」确认能取到日线。</li>
+                    <li>Key 只保存在本机 settings.json 并由服务端调用，页面与日志仅显示脱敏值。</li>
+                  </ol>
+                  <p>如果要在其他 MCP 客户端里配置，可用下面的写法（Bearer 后面换成自己的 Key）：</p>
+                  <pre>{ "mcpServers": { "wind-tools": { "type": "http", "url": "https://mcp.wind.com.cn/vserver_wind_tools/mcp/", "headers": { "Authorization": "Bearer &lt;YOUR_API_KEY&gt;", "Accept": "application/json, text/event-stream" } } } }</pre>
+                  <p>Wind 提供指数日线全历史收盘价，不提供指数日频估值序列，因此 Wind 取数时 PE / PB / 股息率等估值信号会沿用上一份快照；需要更新估值请切回 iFinD 刷新。</p>
+                </div>
+              </details>
+            </div>
+          </section>
+          <section class="dc-surface dc-import" id="dcImport">
+            <div class="dc-block-head"><div><h2>上传 Excel 测算表</h2><p>在本机用 iFinD 插件刷新好并保存，再上传这里；服务端按表内指数代码写入该指数自己的快照，不同指数互不覆盖</p></div></div>
+            <div class="dc-import-row">
+              <label class="dc-import-pick"><input id="dcImportFile" type="file" accept=".xlsx"><span>选择 .xlsx 文件</span></label>
+              <button class="dc-btn dc-btn-primary" id="dcImportBtn" type="button">导入并切换</button>
+            </div>
+            <p class="dc-ds-hint" id="dcImportTip">上传后会读取「收盘价数据」与「外部信号」两张表，自动剔除未来日期、周末与节假日休市行，其余数值原样保存，不改写任何数据。</p>
+            <div class="dc-snap-block">
+              <div class="dc-snap-head"><b>本地指数快照</b><span id="dcSnapCount">读取中…</span></div>
+              <div class="dc-snap-list" id="dcSnapList"></div>
+            </div>
+          </section>
+          <details class="dc-surface dc-ds-more" id="dcSignalBox" open>
+            <summary><b>取数指标与参数</b><span id="dcDsSignalStat">读取中…</span></summary>
+            <div class="dc-ds-more-body"><div class="dc-ds-row"><label class="dc-ds-field">指数代码<input id="dcDsIndex" type="text" placeholder="000905.SH" autocomplete="off" spellcheck="false"></label><label class="dc-ds-field">收盘价指标<input id="dcDsClose" type="text" placeholder="close" autocomplete="off" spellcheck="false"></label></div><textarea id="dcDsSignalQueries" rows="5" spellcheck="false" placeholder="PE(TTM) = ths_pe_ttm_sr_index | 1,100&#10;PB = ths_pb_index | 10,1&#10;风险溢价ERP = ths_risk_premium_new_index&#10;股息率 = ths_dividend_rate_index&#10;夏普比率 ="></textarea><p class="dc-ds-hint">指数代码支持任意指数（如 000905.SH 中证500、000300.SH 沪深300、399006.SZ 创业板指），iFinD 与 Wind MCP 两种代码口径一致。修改后保存并点「刷新行情」，服务端会按该指数自成立以来的全部交易日重新抓取收盘价（Wind MCP 另含估值沿用说明），并在切换前自动备份旧快照。</p><p class="dc-ds-hint">每行一个「名称 = 指标代码 | 指标参数」。参数按同花顺日期序列模板顺序填写；日期由服务端自动补齐；指标代码留空即停用该项。</p><div class="dc-signal-info" id="dcSignalInfo"></div></div>
+          </details>
+          <section class="dc-surface dc-refresh-note"><div class="dc-block-head"><div><h2>刷新机制</h2><p>单项失败只跳过该项，不影响其他数据；成功后自动重算全站结果。未配置令牌时使用内置快照进行离线测算。</p></div></div></section>
+        </div>
+      </div>
+      <footer class="dc-note" id="dcFootNote">数据来源：iFinD · <span id="dcFootIndex">中证500（000905.SH）</span> · 本版不计申购费率 · 测算结果仅供研究参考</footer>
+    </main>
+  </div>
+  </div>
+
+  <div id="dcModulePortfolio" hidden>
+    <div class="dc-layout">
+      <aside class="dc-rail">
+        <div class="dc-rail-brand"><span class="dc-rail-mark">PF</span><div><b>组合测算</b><small>PORTFOLIO LAB</small></div></div>
+        <div class="dc-rail-caption">多标的组合工作区</div>
+        <nav class="dc-tabs" id="pfTabs" aria-label="组合测算页面">
+          <button class="pf-tab is-active" type="button" data-pf-tab="overview"><span class="dc-tab-no">01</span><span class="dc-tab-copy"><b>组合概览</b><small>收益结果与配比对比</small></span></button>
+          <button class="pf-tab" type="button" data-pf-tab="risk"><span class="dc-tab-no">02</span><span class="dc-tab-copy"><b>风险分析</b><small>回撤、相关性与贡献</small></span></button>
+          <button class="pf-tab" type="button" data-pf-tab="optimize"><span class="dc-tab-no">03</span><span class="dc-tab-copy"><b>权重优化</b><small>四类方案与扫描</small></span></button>
+          <button class="pf-tab" type="button" data-pf-tab="datasrc"><span class="dc-tab-no">04</span><span class="dc-tab-copy"><b>数据源</b><small>上传 Excel 与标的</small></span></button>
+        </nav>
+        <div class="dc-rail-data">
+          <div class="dc-rail-data-head"><span>组合数据</span><i id="pfRailDot"></i></div>
+          <span id="pfRailNames">等待数据</span>
+          <dl><div><dt>交易日</dt><dd id="pfRailRows">—</dd></div><div><dt>区间</dt><dd id="pfRailSpan">—</dd></div></dl>
+        </div>
+        <div class="dc-rail-foot">数据仅用于投研测算<br>不构成任何投资建议</div>
+      </aside>
+
+      <main class="dc-main">
+        <header class="dc-topbar">
+          <div><span class="dc-eyebrow">PORTFOLIO CONSTRUCTION</span><h1>组合数据测算</h1><p>多标的权重配比 · 不同区间 · 再平衡频率 <span id="pfTopTip"></span></p></div>
+          <div class="dc-top-actions"><button class="dc-btn dc-btn-primary" id="pfRunTop" type="button">重新测算</button></div>
+        </header>
+
+        <section class="dc-param-panel is-collapsed" id="pfParams">
+          <div class="dc-param-bar"><b>测算参数</b><span id="pfParamSummary">参数读取中…</span><button class="dc-param-toggle" id="pfParamToggle" type="button" aria-expanded="false"><span id="pfParamToggleText">展开</span><i>⌄</i></button></div>
+          <div class="dc-param-body">
+            <div class="dc-param-grid">
+              <label class="dc-field"><span>开始日期</span><input id="pfStart" type="date"></label>
+              <label class="dc-field"><span>结束日期</span><input id="pfEnd" type="date"></label>
+              <label class="dc-field"><span>再平衡频率</span><select id="pfRebalance"><option value="never">不再平衡</option><option value="yearly">每年</option><option value="quarterly" selected>每季</option><option value="monthly">每月</option><option value="daily">每日</option></select></label>
+              <label class="dc-field"><span>无风险利率（%）</span><input id="pfRf" type="number" min="0" max="20" step="0.1" value="2"></label>
+            </div>
+            <div class="pf-weight-head"><b>各标的权重（%）</b><div class="pf-weight-presets" id="pfWeightPresets"><button class="dc-btn dc-btn-mini" type="button" data-pf-preset="equal">等权</button></div></div>
+            <div class="dc-param-grid pf-weight-grid" id="pfWeights"></div>
+            <p class="pf-weight-tip" id="pfWeightTip"></p>
+            <div class="dc-param-actions"><button class="dc-btn dc-btn-primary" id="pfRun" type="button">应用并测算</button><button class="dc-btn" id="pfReset" type="button">恢复默认</button><span class="dc-param-range" id="pfParamRange"></span></div>
+          </div>
+        </section>
+
+        <div class="dc-pages">
+          <div class="pf-page is-active" data-pf-page="overview">
+            <section class="dc-result-panel"><div class="dc-hero-metrics" id="pfHeroMetrics"></div><div class="dc-result-note" id="pfConclusion"></div></section>
+            <section class="dc-metrics-strip" id="pfKpis"></section>
+            <div class="dc-overview-grid">
+              <section class="dc-surface">
+                <div class="dc-block-head"><div><h2>组合净值路径</h2><p>实线为组合、虚线为各标的，起点统一归一为 1.00，可滚轮或滑块缩放</p></div><div class="dc-head-tools"><span class="dc-size-bar" data-dc-sizebar="net"><span class="dc-size-cap">尺寸</span><input type="text" class="dc-size-input" data-pf-size-w="net" inputmode="numeric" maxlength="4" placeholder="宽" aria-label="图表宽度（px）" title="填 px 后回车即按该尺寸重排，宽高都留空则恢复自适应"><span class="dc-size-x">×</span><input type="text" class="dc-size-input" data-pf-size-h="net" inputmode="numeric" maxlength="4" placeholder="高" aria-label="图表高度（px）" title="填 px 后回车即按该尺寸重排，宽高都留空则恢复自适应"><span class="dc-size-unit">px</span></span><button type="button" class="dc-export-btn is-primary" data-pf-export="net">下载 PNG</button></div></div>
+                <div class="dc-chart-stage"><div class="dc-chart dc-chart-overview" id="pfChart1"></div></div>
+              </section>
+              <section class="dc-surface">
+                <div class="dc-block-head"><div><h2>累计收益对比</h2><p>同区间内组合与各单标的的累计收益率</p></div><div class="dc-head-tools"><span class="dc-size-bar" data-dc-sizebar="compare"><span class="dc-size-cap">尺寸</span><input type="text" class="dc-size-input" data-pf-size-w="compare" inputmode="numeric" maxlength="4" placeholder="宽" aria-label="图表宽度（px）" title="填 px 后回车即按该尺寸重排，宽高都留空则恢复自适应"><span class="dc-size-x">×</span><input type="text" class="dc-size-input" data-pf-size-h="compare" inputmode="numeric" maxlength="4" placeholder="高" aria-label="图表高度（px）" title="填 px 后回车即按该尺寸重排，宽高都留空则恢复自适应"><span class="dc-size-unit">px</span></span><button type="button" class="dc-export-btn is-primary" data-pf-export="compare">下载 PNG</button></div></div>
+                <div class="dc-chart-stage"><div class="dc-chart dc-chart-overview" id="pfChart2"></div></div>
+              </section>
+            </div>
+            <section class="dc-surface dc-modes-surface">
+              <div class="dc-block-head"><div><h2>年度收益拆解</h2><p>按自然年统计组合收益率与收益强度</p></div><button class="dc-text-btn" type="button" data-pf-goto="risk">查看回撤与相关性 →</button></div>
+              <div class="dc-table-wrap" id="pfYearTable"></div>
+            </section>
+          </div>
+
+          <div class="pf-page" data-pf-page="risk" hidden>
+            <div class="dc-page-heading"><div><h2>回撤与相关性</h2><p>观察组合的回撤路径、标的间相关性与收益贡献来源</p></div></div>
+            <section class="dc-surface">
+              <div class="dc-block-head"><div><h2>组合回撤曲线</h2><p>相对历史高点的回撤幅度，标注最深回撤点</p></div><div class="dc-head-tools"><span class="dc-size-bar" data-dc-sizebar="dd"><span class="dc-size-cap">尺寸</span><input type="text" class="dc-size-input" data-pf-size-w="dd" inputmode="numeric" maxlength="4" placeholder="宽" aria-label="图表宽度（px）" title="填 px 后回车即按该尺寸重排，宽高都留空则恢复自适应"><span class="dc-size-x">×</span><input type="text" class="dc-size-input" data-pf-size-h="dd" inputmode="numeric" maxlength="4" placeholder="高" aria-label="图表高度（px）" title="填 px 后回车即按该尺寸重排，宽高都留空则恢复自适应"><span class="dc-size-unit">px</span></span><button type="button" class="dc-export-btn is-primary" data-pf-export="dd">下载 PNG</button></div></div>
+              <div class="dc-chart-stage"><div class="dc-chart dc-chart-wide" id="pfChart3"></div></div>
+            </section>
+            <section class="dc-surface pf-vs-surface">
+              <div class="dc-block-head"><div><h2>组合 vs 单标的：波动与回撤</h2><p>同一区间、同一口径下比较年化波动率与最大回撤幅度，改权重或改区间后自动重算</p></div><div class="dc-head-tools"><span class="dc-size-bar" data-dc-sizebar="riskcmp"><span class="dc-size-cap">尺寸</span><input type="text" class="dc-size-input" data-pf-size-w="riskcmp" inputmode="numeric" maxlength="4" placeholder="宽" aria-label="图表宽度（px）" title="填 px 后回车即按该尺寸重排，宽高都留空则恢复自适应"><span class="dc-size-x">×</span><input type="text" class="dc-size-input" data-pf-size-h="riskcmp" inputmode="numeric" maxlength="4" placeholder="高" aria-label="图表高度（px）" title="填 px 后回车即按该尺寸重排，宽高都留空则恢复自适应"><span class="dc-size-unit">px</span></span><button type="button" class="dc-export-btn is-primary" data-pf-export="riskcmp">下载 PNG</button></div></div>
+              <div class="dc-chart-stage"><div class="dc-chart" id="pfChart6"></div></div>
+              <div class="dc-table-wrap" id="pfVsTable"></div>
+              <p class="dc-table-foot" id="pfVsNote"></p>
+            </section>
+            <div class="dc-analysis-grid">
+              <section class="dc-surface">
+                <div class="dc-block-head"><div><h2>相关系数矩阵</h2><p>日收益相关系数，越接近 1 分散效果越弱</p></div><div class="dc-head-tools"><span class="dc-size-bar" data-dc-sizebar="corr"><span class="dc-size-cap">尺寸</span><input type="text" class="dc-size-input" data-pf-size-w="corr" inputmode="numeric" maxlength="4" placeholder="宽" aria-label="图表宽度（px）" title="填 px 后回车即按该尺寸重排，宽高都留空则恢复自适应"><span class="dc-size-x">×</span><input type="text" class="dc-size-input" data-pf-size-h="corr" inputmode="numeric" maxlength="4" placeholder="高" aria-label="图表高度（px）" title="填 px 后回车即按该尺寸重排，宽高都留空则恢复自适应"><span class="dc-size-unit">px</span></span><button type="button" class="dc-export-btn is-primary" data-pf-export="corr">下载 PNG</button></div></div>
+                <div class="dc-chart-stage"><div class="dc-chart dc-chart-signal" id="pfChart4"></div></div>
+              </section>
+              <aside class="dc-surface dc-insight-panel"><div class="dc-block-head"><div><h2>风险诊断</h2><p>由当前测算结果自动归纳</p></div></div><div class="dc-analysis-stats" id="pfRiskStats"></div><div class="dc-insight-text" id="pfRiskText"></div></aside>
+            </div>
+            <section class="dc-surface dc-modes-surface">
+              <div class="dc-block-head"><div><h2>收益贡献拆解</h2><p>各标的对组合累计收益的贡献与占比</p></div></div>
+              <div class="dc-table-wrap" id="pfContribTable"></div>
+            </section>
+          </div>
+
+          <div class="pf-page" data-pf-page="optimize" hidden>
+            <div class="dc-page-heading"><div><h2>权重优化方案</h2><p>在所选区间内扫描权重组合，比较当前配比与三类经典方案的收益、波动与回撤</p></div></div>
+            <section class="dc-surface dc-modes-surface">
+              <div class="dc-block-head"><div><h2>方案对比</h2><p>点「应用」把该方案权重写回参数区并重新测算</p></div><span class="dc-table-badge">样本内最优</span></div>
+              <div class="dc-table-wrap" id="pfOptTable"></div>
+              <p class="dc-table-foot" id="pfOptNote"></p>
+            </section>
+            <section class="dc-surface">
+              <div class="dc-block-head"><div><h2>风险收益扫描</h2><p>每个点是一种权重组合，横轴年化波动、纵轴年化收益</p></div><div class="dc-head-tools"><span class="dc-size-bar" data-dc-sizebar="scan"><span class="dc-size-cap">尺寸</span><input type="text" class="dc-size-input" data-pf-size-w="scan" inputmode="numeric" maxlength="4" placeholder="宽" aria-label="图表宽度（px）" title="填 px 后回车即按该尺寸重排，宽高都留空则恢复自适应"><span class="dc-size-x">×</span><input type="text" class="dc-size-input" data-pf-size-h="scan" inputmode="numeric" maxlength="4" placeholder="高" aria-label="图表高度（px）" title="填 px 后回车即按该尺寸重排，宽高都留空则恢复自适应"><span class="dc-size-unit">px</span></span><button type="button" class="dc-export-btn is-primary" data-pf-export="scan">下载 PNG</button></div></div>
+              <div class="dc-chart-stage"><div class="dc-chart dc-chart-wide" id="pfChart5"></div></div>
+            </section>
+          </div>
+
+          <div class="pf-page" data-pf-page="datasrc" hidden>
+            <div class="dc-page-heading"><div><h2>组合数据源</h2><p>上传一份包含「日期列 + 各标的收盘价列」的 Excel，服务端解析后保存为本地组合快照</p></div></div>
+            <section class="dc-surface dc-import">
+              <div class="dc-block-head"><div><h2>上传 Excel 测算表</h2><p>任一列识别为日期，其余数值列按表头名称识别为标的收盘价</p></div></div>
+              <div class="dc-import-row">
+                <label class="dc-import-pick"><input id="pfImportFile" type="file" accept=".xlsx"><span>选择 .xlsx 文件</span></label>
+                <button class="dc-btn dc-btn-primary" id="pfImportBtn" type="button">导入并测算</button>
+              </div>
+              <p class="dc-ds-hint" id="pfImportTip">上传后会读取日期列与各标的收盘价列，自动剔除未来日期、周末与休市补齐行，数值原样保存。</p>
+              <div class="dc-snap-block">
+                <div class="dc-snap-head"><b>当前组合标的</b><span>按表头顺序</span></div>
+                <div class="dc-snap-list" id="pfHoldList"></div>
+              </div>
+            </section>
+            <section class="dc-surface">
+              <div class="dc-block-head"><div><h2>导入明细</h2><p>数据文件、区间与剔除规则的实际执行结果</p></div></div>
+              <dl class="pf-meta" id="pfMeta"></dl>
+              <div class="pf-warn" id="pfWarnBox"></div>
+            </section>
+          </div>
+        </div>
+        <footer class="dc-note">数据来源：上传的 Excel 快照 · 起点归一、份额法再平衡 · 测算结果仅供研究参考，不构成投资建议</footer>
+      </main>
+    </div>
+  </div>
+
+  <div id="dcModuleRebound" hidden>
+    <div class="dc-layout">
+      <aside class="dc-rail">
+        <div class="dc-rail-brand"><span class="dc-rail-mark">RB</span><div><b>反弹测算</b><small>REBOUND LAB</small></div></div>
+        <div class="dc-rail-caption">历史回撤与反弹工作区</div>
+        <nav class="dc-tabs" id="rbTabs" aria-label="反弹测算页面">
+          <button class="rb-tab is-active" type="button" data-rb-tab="overview"><span class="dc-tab-no">01</span><span class="dc-tab-copy"><b>回撤概览</b><small>历次修复与反弹</small></span></button>
+          <button class="rb-tab" type="button" data-rb-tab="charts"><span class="dc-tab-no">02</span><span class="dc-tab-copy"><b>图表分析</b><small>回撤、修复与反弹</small></span></button>
+          <button class="rb-tab" type="button" data-rb-tab="detail"><span class="dc-tab-no">03</span><span class="dc-tab-copy"><b>回撤明细</b><small>逐次事件全字段</small></span></button>
+          <button class="rb-tab" type="button" data-rb-tab="datasrc"><span class="dc-tab-no">04</span><span class="dc-tab-copy"><b>数据源</b><small>上传 Excel 与标的</small></span></button>
+        </nav>
+        <div class="dc-rail-data">
+          <div class="dc-rail-data-head"><span>反弹数据</span><i id="rbRailDot"></i></div>
+          <strong id="rbRailClose">—</strong>
+          <span id="rbRailName">等待数据</span>
+          <dl><div><dt>交易日</dt><dd id="rbRailRows">—</dd></div><div><dt>区间</dt><dd id="rbRailSpan">—</dd></div></dl>
+        </div>
+        <div class="dc-rail-foot">数据仅用于投研测算<br>不构成任何投资建议</div>
+      </aside>
+
+      <main class="dc-main">
+        <header class="dc-topbar">
+          <div><span class="dc-eyebrow">DRAWDOWN &amp; REBOUND</span><h1>反弹数据测算</h1><p><span id="rbIndexName">等待数据</span> · 历史高点回撤 · 修复用时 · 底部后反弹 <span id="rbTopTip"></span></p></div>
+          <div class="dc-top-actions"><label class="dc-index-pick"><span>当前标的</span><select id="rbIndexPick" aria-label="切换测算标的"></select></label><button class="dc-btn dc-btn-primary" id="rbRunTop" type="button">重新测算</button></div>
+        </header>
+
+        <section class="dc-param-panel is-collapsed" id="rbParams">
+          <div class="dc-param-bar"><b>测算参数</b><span id="rbParamSummary">参数读取中…</span><button class="dc-param-toggle" id="rbParamToggle" type="button" aria-expanded="false"><span id="rbParamToggleText">展开</span><i>⌄</i></button></div>
+          <div class="dc-param-body">
+            <div class="dc-param-grid">
+              <label class="dc-field"><span>回撤阈值模式</span><select id="rbThresholdMode"><option value="auto" selected>自动（按波动率）</option><option value="manual">手动指定</option></select></label>
+              <label class="dc-field"><span>回撤阈值（%）</span><input id="rbThreshold" type="number" min="0.1" max="90" step="0.1" value="10"></label>
+              <label class="dc-field"><span>反弹窗口（交易日）</span><input id="rbWindow" type="number" min="5" max="250" step="5" value="60"></label>
+            </div>
+            <div class="dc-param-actions"><button class="dc-btn dc-btn-primary" id="rbRun" type="button">应用并测算</button><button class="dc-btn" id="rbReset" type="button">恢复默认</button><span class="dc-param-range" id="rbParamRange"></span></div>
+          </div>
+        </section>
+
+        <div class="dc-pages">
+          <div class="rb-page is-active" data-rb-page="overview">
+            <section class="dc-result-panel"><div class="dc-hero-metrics" id="rbHeroMetrics"></div><div class="dc-result-note" id="rbConclusion"></div></section>
+            <section class="dc-metrics-strip" id="rbKpis"></section>
+            <section class="dc-surface">
+              <div class="dc-block-head"><div><h2>收盘价与回撤周期</h2><p>底色为回撤区间（已修复为冷色、未修复为琥珀），实心点为区间底部，空心点为重新回到前高的时刻</p></div><div class="dc-head-tools"><span class="dc-size-bar" data-dc-sizebar="main"><span class="dc-size-cap">尺寸</span><input type="text" class="dc-size-input" data-rb-size-w="main" inputmode="numeric" maxlength="4" placeholder="宽" aria-label="图表宽度（px）" title="填 px 后回车即按该尺寸重排，宽高都留空则恢复自适应"><span class="dc-size-x">×</span><input type="text" class="dc-size-input" data-rb-size-h="main" inputmode="numeric" maxlength="4" placeholder="高" aria-label="图表高度（px）" title="填 px 后回车即按该尺寸重排，宽高都留空则恢复自适应"><span class="dc-size-unit">px</span></span><button type="button" class="dc-export-btn is-primary" data-rb-export="main">下载 PNG</button></div></div>
+              <div class="dc-chart-stage"><div class="dc-chart dc-chart-wide" id="rbChart1"></div></div>
+            </section>
+            <section class="dc-surface dc-modes-surface">
+              <div class="dc-block-head"><div><h2>历次回撤修复与反弹</h2><p>修复用时为底部回到前高所需交易日；反弹取底部后固定窗口内的最高涨幅</p></div><button class="dc-text-btn" type="button" data-rb-goto="detail">查看全字段明细 →</button></div>
+              <div class="dc-table-wrap" id="rbSegmentTable"></div>
+            </section>
+          </div>
+
+          <div class="rb-page" data-rb-page="charts" hidden>
+            <div class="dc-page-heading"><div><h2>回撤三部曲</h2><p>先看摔得多深，再看爬得多快，最后看弹得多高——三段分开读，比一张总图更清楚</p></div></div>
+            <section class="dc-surface">
+              <div class="dc-block-head"><div><h2>深潜深度 · 历次回撤下探幅度</h2><p>横向条形按回撤幅度排布，颜色越实代表下探越深；点线为自适应阈值，虚线为历次均值</p></div><div class="dc-head-tools"><span class="dc-size-bar" data-dc-sizebar="depth"><span class="dc-size-cap">尺寸</span><input type="text" class="dc-size-input" data-rb-size-w="depth" inputmode="numeric" maxlength="4" placeholder="宽" aria-label="图表宽度（px）" title="填 px 后回车即按该尺寸重排，宽高都留空则恢复自适应"><span class="dc-size-x">×</span><input type="text" class="dc-size-input" data-rb-size-h="depth" inputmode="numeric" maxlength="4" placeholder="高" aria-label="图表高度（px）" title="填 px 后回车即按该尺寸重排，宽高都留空则恢复自适应"><span class="dc-size-unit">px</span></span><button type="button" class="dc-export-btn is-primary" data-rb-export="depth">下载 PNG</button></div></div>
+              <div class="dc-chart-stage"><div class="dc-chart dc-chart-wide" id="rbChart2"></div></div>
+            </section>
+            <div class="dc-analysis-grid">
+              <section class="dc-surface">
+                <div class="dc-block-head"><div><h2>修复路径 · 收复失地进度</h2><p>横轴为底部后交易日，纵轴为收复百分比，台阶依次对应 1/3、1/2、2/3 与前高</p></div><div class="dc-head-tools"><span class="dc-size-bar" data-dc-sizebar="ladder"><span class="dc-size-cap">尺寸</span><input type="text" class="dc-size-input" data-rb-size-w="ladder" inputmode="numeric" maxlength="4" placeholder="宽" aria-label="图表宽度（px）" title="填 px 后回车即按该尺寸重排，宽高都留空则恢复自适应"><span class="dc-size-x">×</span><input type="text" class="dc-size-input" data-rb-size-h="ladder" inputmode="numeric" maxlength="4" placeholder="高" aria-label="图表高度（px）" title="填 px 后回车即按该尺寸重排，宽高都留空则恢复自适应"><span class="dc-size-unit">px</span></span><button type="button" class="dc-export-btn is-primary" data-rb-export="ladder">下载 PNG</button></div></div>
+                <div class="dc-chart-stage"><div class="dc-chart dc-chart-signal" id="rbChart3"></div></div>
+              </section>
+              <section class="dc-surface">
+                <div class="dc-block-head"><div><h2>回撤与反弹 · 失地与收复</h2><p>左端为最大回撤失地，右端为底部后固定窗口内的最高收复，连线越长代表弹性越强</p></div><div class="dc-head-tools"><span class="dc-size-bar" data-dc-sizebar="dumbbell"><span class="dc-size-cap">尺寸</span><input type="text" class="dc-size-input" data-rb-size-w="dumbbell" inputmode="numeric" maxlength="4" placeholder="宽" aria-label="图表宽度（px）" title="填 px 后回车即按该尺寸重排，宽高都留空则恢复自适应"><span class="dc-size-x">×</span><input type="text" class="dc-size-input" data-rb-size-h="dumbbell" inputmode="numeric" maxlength="4" placeholder="高" aria-label="图表高度（px）" title="填 px 后回车即按该尺寸重排，宽高都留空则恢复自适应"><span class="dc-size-unit">px</span></span><button type="button" class="dc-export-btn is-primary" data-rb-export="dumbbell">下载 PNG</button></div></div>
+                <div class="dc-chart-stage"><div class="dc-chart dc-chart-signal" id="rbChart4"></div></div>
+              </section>
+            </div>
+          </div>
+
+          <div class="rb-page" data-rb-page="detail" hidden>
+            <section class="dc-surface dc-detail-page">
+              <div class="dc-block-head"><div><h2>历次回撤全字段明细</h2><p id="rbDetailSub">按识别顺序逐次列出</p></div><span class="dc-table-badge">逐次 · 全字段</span></div>
+              <div class="dc-table-wrap dc-detail-wrap" id="rbDetailTable"></div>
+              <p class="dc-table-foot">修复用时为底部回到前高所需交易日；自高点总用时为高点至修复日；反弹窗口标注「完整」表示底部后已满一个完整窗口。</p>
+            </section>
+          </div>
+
+          <div class="rb-page" data-rb-page="datasrc" hidden>
+            <div class="dc-page-heading"><div><h2>反弹数据源</h2><p>上传一份含「日期列 + 收盘价列」的 Excel，服务端解析后保存为独立的反弹测算快照，不影响组合测算数据</p></div></div>
+            <section class="dc-surface dc-import">
+              <div class="dc-block-head"><div><h2>上传 Excel 测算表</h2><p>任一列识别为日期，其余数值列按表头名称识别为标的收盘价，默认分析第一列</p></div></div>
+              <div class="dc-import-row">
+                <label class="dc-import-pick"><input id="rbImportFile" type="file" accept=".xlsx"><span>选择 .xlsx 文件</span></label>
+                <button class="dc-btn dc-btn-primary" id="rbImportBtn" type="button">导入并测算</button>
+              </div>
+              <p class="dc-ds-hint" id="rbImportTip">上传后会读取日期列与收盘价列，自动剔除未来日期、周末与休市补齐行，数值原样保存。</p>
+              <div class="dc-snap-block">
+                <div class="dc-snap-head"><b>当前分析标的</b><span>按表头顺序</span></div>
+                <div class="dc-snap-list" id="rbHoldList"></div>
+              </div>
+            </section>
+            <section class="dc-surface">
+              <div class="dc-block-head"><div><h2>导入明细</h2><p>数据文件、区间与剔除规则的实际执行结果</p></div></div>
+              <dl class="pf-meta" id="rbMeta"></dl>
+              <div class="pf-warn" id="rbWarnBox"></div>
+            </section>
+          </div>
+        </div>
+        <footer class="dc-note">数据来源：上传的 Excel 快照 · 滚动历史最高点识别回撤 · 测算结果仅供研究参考，不构成投资建议</footer>
+      </main>
+    </div>
+  </div>
+</div>
+
+<div class="dc-export-modal" id="dcExportModal" role="dialog" aria-modal="true" aria-label="导出图表图片">
+          <div class="dc-export-mask" data-dc-export-close></div>
+          <div class="dc-export-panel">
+            <div class="dc-export-head">
+              <div><h3 id="dcExportTitle">导出图表图片</h3><p>按目标平台的像素尺寸出图，宽高可自由填写</p></div>
+              <button type="button" class="dc-export-x" data-dc-export-close aria-label="关闭">×</button>
+            </div>
+            <div class="dc-export-presets" id="dcExportPresets">
+              <button type="button" data-dc-size="1080x1350"><b>1080 × 1350</b><span>小红书 4:5</span></button>
+              <button type="button" data-dc-size="1080x1920"><b>1080 × 1920</b><span>抖音 / 视频号 9:16</span></button>
+              <button type="button" data-dc-size="1080x1080"><b>1080 × 1080</b><span>方形 1:1</span></button>
+              <button type="button" data-dc-size="1200x630"><b>1200 × 630</b><span>公众号头图 1.91:1</span></button>
+              <button type="button" data-dc-size="1500x1000"><b>1500 × 1000</b><span>通栏 3:2</span></button>
+            </div>
+            <div class="dc-export-custom">
+              <label>宽 <input id="dcExportW" type="number" min="240" max="6000" step="10" value="1080"></label>
+              <span class="dc-export-times">×</span>
+              <label>高 <input id="dcExportH" type="number" min="240" max="6000" step="10" value="1350"></label>
+              <span class="dc-export-unit">px</span>
+            </div>
+            <label class="dc-export-fit">
+              <input type="checkbox" id="dcExportFit">
+              <span>等比留白</span>
+              <em>图表保持原比例居中、四周留白，不因画布比例而变陡（方便后期叠加标题文案）</em>
+            </label>
+            <div class="dc-export-hint">导出为白底 PNG，图表按目标画布重新排版（边距与字号同步放大），不是位图拉伸</div>
+            <div class="dc-export-foot">
+              <button type="button" class="dc-export-cancel" data-dc-export-close>取消</button>
+              <button type="button" class="dc-export-confirm" id="dcExportConfirm">导出 PNG</button>
+            </div>
+          </div>
+        </div>
+
+<div class="overlay" id="overlay"><div class="box"><div class="spin"></div><span id="overlayText">正在处理…</span></div></div>
+
+<div class="guide" id="guide" aria-hidden="true">
+  <div class="guide-mask" data-guide-close></div>
+  <div class="guide-box" role="dialog" aria-modal="true" aria-label="使用指南">
+    <div class="guide-head">
+      <div>
+        <h2>怎么用这个网站</h2>
+        <p>顶部可在「做持营」「素材库」「社区」「数据中心」「推产品」五个板块间切换。「做持营」下含「留存」「首购」「拦截」「异动」「图表」五个业务：留存下面有两个标签页——底稿库用来归档留存底稿，长图渲染用来把文案排成手机长图；拦截下面整合了蓝底图生成的四个工作区——蓝底生成、AI 蓝底重绘、参考图库、背景替换；异动则把当日异动与后市观点排成固定尺寸点评图；素材库把四个业务用到的图片汇总到一处，可按来源、产品、日期筛选并做改尺寸、裁切与 AI 重绘；图表则像 Excel 一样录入或粘贴数据，一键生成可动态修改的图表组件。「社区」由你手动创建栏目、归档栏目内文章，每篇新文章只分析自身一次，历史证据在本地聚合为该栏目的调性、不同行情下的表达打法与内容缺口，再按这套策略辅助生成新文章。「数据中心」放投研类数据测算，首个板块是定投数据测算：改参数即按所选指数（可在数据源里改成任意指数代码，并用 iFinD 或 Wind MCP 取数）自成立以来的历史收盘价重算定投明细、8 种模式对比与收益指标。第二个板块是组合测算：上传含日期与各标的收盘价的 Excel，按自定权重与再平衡频率测算组合收益、回撤、相关性与权重优化方案。</p>
+      </div>
+      <button class="guide-x" data-guide-close aria-label="关闭">×</button>
+    </div>
+    <div class="guide-body">
+      <section class="guide-sec">
+        <h3>五个板块（顶部切换）</h3>
+        <dl class="guide-map">
+          <div><dt>做持营</dt><dd>持营业务的五个工作区，进入后可继续在顶部切换「留存」「首购」「拦截」「异动」「图表」</dd></div>
+          <div><dt>素材库</dt><dd>四个业务共用的图片库：按来源、产品、日期筛选，支持改尺寸、裁切、下载原图与 AI 重绘（可指定尺寸、透明底），入库前弹窗确认</dd></div>
+          <div><dt>推产品</dt><dd>长图楼层搭建：右侧是八节骨架里的空白楼层组件（内容载体），导入母本后 AI 按「这个组件适合什么内容」去匹配，匹配上的显示文案与母本原文，没匹配上的显示原因；你挑合适的组件插入左侧楼层，最后导出长图 PNG</dd></div>
+          <div><dt>社区</dt><dd>社区文章：栏目由你手动创建并归档文章。每篇新文章只调用一次模型分析自身（读者需求、共情动作、证据、钩子、行动引导、指数衔接、投教目标），历史证据在本地聚合为栏目调性、不同行情下的表达打法与内容缺口，旧版文章可一次性升级。行情心理属于经验假设，文本机制不代表真实阅读或转化效果；最终按该栏目策略辅助生成新文章</dd></div>
+          <div><dt>数据中心</dt><dd>投研数据测算：第一个板块「定投数据测算」，按中证500定投测算模型的参数、明细与 8 种模式对比实时重算，并可刷新取数；第二个板块「组合测算」，上传含日期与各标的收盘价的 Excel 后，按自定权重与再平衡频率测算组合收益、回撤、相关性与权重优化方案；第三个板块「反弹测算」，上传指数或产品的历史收盘价 Excel，自动识别历次高点回撤、修复用时与底部后固定窗口内的最高反弹，图表尺寸可自由调 px 后下载</dd></div>
+        </dl>
+        <h3>做持营 · 五个业务</h3>
+        <dl class="guide-map">
+          <div><dt>留存</dt><dd>底稿库 + 长图渲染：归档留存底稿、管理图片素材，并把文案排成手机长图</dd></div>
+          <div><dt>首购</dt><dd>底稿库：把首购底稿按文段归档，图片按内容去重，形成素材库</dd></div>
+          <div><dt>拦截</dt><dd>蓝底图四件套：蓝底生成（按内容与参考图出精确 #1677ff 蓝底信息图）、AI 蓝底重绘（上传任意图片 + 要求，重绘成同一蓝底风格）、参考图库（素材保存与分类）、背景替换（只换背景色，主体像素不动）</dd></div>
+          <div><dt>异动</dt><dd>异动点评图：把「今天发生了什么？」按条目、「后市怎么看？」按单段排成固定 662×436 的蓝底点评图，一键下载 PNG</dd></div>
+          <div><dt>图表</dt><dd>Excel 式图表工作区：录入或从 Excel 粘贴数据，生成柱状图 / 折线图 / 面积图 / 条形图 / 饼图 / 环形图组件，改数据即时联动，可改标题、类型、系列与配色并下载 PNG</dd></div>
+        </dl>
+      </section>
+      <section class="guide-sec">
+        <h3>留存 · 底稿库</h3>
+        <ol class="guide-steps">
+          <li><b>导入底稿</b>：点「导入底稿」，选择一份或多份 .docx，系统按文段自动切分并归档。</li>
+          <li><b>按产品、时间归类</b>：底稿会按产品分组，组内按日期倒序排列；点任意一张卡片查看该份底稿的全部文段。</li>
+          <li><b>图片素材区</b>：底稿里用到的图片按内容（md5）去重，同一张图只存一份，并标出被哪些底稿的哪个文段引用。</li>
+        </ol>
+      </section>
+      <section class="guide-sec">
+        <h3>留存 · 长图渲染</h3>
+        <ol class="guide-steps">
+          <li><b>导入 Word 自动排版</b>：上传 .docx，自动解析文字与图片，排成一份初稿。</li>
+          <li><b>手工微调</b>：在画布上像 PS 一样拖动、双击改字，用右侧检查器调字号、颜色、对齐等。</li>
+          <li><b>导出长图</b>：点「导出长图 PNG」，得到一张手机上看的长图。</li>
+        </ol>
+      </section>
+      <section class="guide-sec">
+        <h3>推产品 · 长图楼层</h3>
+        <ol class="guide-steps">
+          <li><b>先看右侧组件库</b>：右侧按八个楼层分组，列出中证500 骨架里的全部空白楼层组件（头图、观点、数据卡、图表、表格、风险提示……），每个卡片上方是版式缩略，下方是它「想要什么内容」与数据形状，未匹配时标红显示原因。</li>
+          <li><b>导入母本让 AI 填槽</b>：点「导入母本 · 让 AI 填槽位」，选择 .md 母本，模型按「组件适合什么内容」逐个去找对应段落与数据（同一段内容可以同时填进多个组件），填不上的保持「未匹配」。</li>
+          <li><b>匹配后逐卡核对</b>：匹配上的卡片显示解析文案与母本原文，点缩略图可 1:1 放大看版式；不满意就点「预览」换个版式，或直接忽略这一槽。</li>
+          <li><b>挑组件搭到左侧</b>：点「插入楼层」把这条组件加到左侧长图；左侧楼层可上下移动、换版式（内容按 key 自动迁移）、删除，也可「＋ 新增空白楼层」自己从零搭。</li>
+          <li><b>导出长图</b>：画布按 100／50／33／25 比例排布组件，搭好后点「导出 PNG」得到 2160px 宽的长图。</li>
+        </ol>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div class="view" id="view-longmake"></div>
+<div class="view" id="view-push"></div>
+<div class="view" id="view-takeover"></div>
+<div class="view" id="view-service"></div>
+
+<!-- ============ 全站 AI 配置弹窗（直接挂在 body 下，任意视图均可打开） ============ -->
+<div id="modal-ai-settings" class="ai-modal" hidden>
+  <div class="ai-modal-card">
+    <div class="ai-modal-head">
+      <h3>AI 配置</h3>
+      <button id="btn-close-ai-settings" class="ai-x" type="button" title="关闭">×</button>
+    </div>
+    <div class="ai-modal-body">
+      <p class="ai-tip">配置一次，全站生效。图像模型用于蓝底生成；文本模型用于 AI 规划、社区文章与图表数据识别（留空则沿用图像模型地址 / Key）。<br><em>注意：AI 配置只保存在当前电脑的浏览器里，换一台电脑需要各自重新填写。</em></p>
+      <div class="ai-field">
+        <label for="ai-base">图像模型 Base URL <em>*</em></label>
+        <input type="text" id="ai-base" value="https://api.openai.com/v1" placeholder="https://api.openai.com/v1" spellcheck="false">
+      </div>
+      <div class="ai-field">
+        <label for="ai-key">图像模型 API Key <em>*</em></label>
+        <div class="ai-row">
+          <input type="password" id="ai-key" placeholder="sk-..." spellcheck="false">
+          <button id="ai-toggle-key" class="ai-btn" type="button" title="显示/隐藏">显</button>
+        </div>
+      </div>
+      <div class="ai-field">
+        <label for="ai-image-model">图像模型 <span>可点「刷新模型」从当前地址获取</span></label>
+        <div class="ai-row">
+          <input type="search" id="ai-image-model-search" class="ai-search" placeholder="搜索图像模型" spellcheck="false" aria-label="搜索图像模型">
+          <select id="ai-image-model"></select>
+          <button id="ai-detect-image" class="ai-btn" type="button">刷新模型</button>
+        </div>
+      </div>
+      <div class="ai-sep"></div>
+      <div class="ai-field">
+        <label for="ai-text-base">文本模型 Base URL <span>可选</span></label>
+        <input type="text" id="ai-text-base" placeholder="留空则沿用图像模型地址" spellcheck="false">
+      </div>
+      <div class="ai-field">
+        <label for="ai-text-key">文本模型 API Key <span>可选</span></label>
+        <div class="ai-row">
+          <input type="password" id="ai-text-key" placeholder="留空则沿用图像模型 Key" spellcheck="false">
+          <button id="ai-toggle-text-key" class="ai-btn" type="button" title="显示/隐藏">显</button>
+        </div>
+      </div>
+      <div class="ai-field">
+        <label for="ai-text-model">文本模型 <span>AI 规划 / 文章 / 图表识别</span></label>
+        <div class="ai-row">
+          <input type="search" id="ai-text-model-search" class="ai-search" placeholder="搜索文本模型" spellcheck="false" aria-label="搜索文本模型">
+          <select id="ai-text-model"></select>
+          <button id="ai-detect-text" class="ai-btn" type="button">刷新模型</button>
+        </div>
+      </div>
+      <div class="ai-sep"></div>
+      <p class="ai-tip"><b>Wind 数据源</b> · 换一台电脑后，只要在这里填好 Wind MCP 服务地址与 API Key，做持营取数、数据中心、推产品绑定就都能直接用；口径在每次抓取时实时求值。</p>
+      <div class="ai-field">
+        <label for="ai-wind-url">Wind MCP 服务地址 <span>留空用官方默认</span></label>
+        <div class="ai-row">
+          <input type="text" id="ai-wind-url" placeholder="https://mcp.wind.com.cn/vserver_wind_tools/mcp/" spellcheck="false" autocomplete="off">
+          <button id="ai-wind-test" class="ai-btn" type="button">测试连接</button>
+        </div>
+      </div>
+      <div class="ai-field">
+        <label for="ai-wind-key">Wind MCP API Key <span id="ai-wind-key-state">未配置</span></label>
+        <div class="ai-row">
+          <input type="password" id="ai-wind-key" placeholder="粘贴 Wind MCP API Key（留空则不修改）" spellcheck="false" autocomplete="off">
+          <button id="ai-wind-toggle-key" class="ai-btn" type="button" title="显示/隐藏">显</button>
+          <button id="ai-wind-clear-key" class="ai-btn" type="button" title="清除已保存的 Key">清除</button>
+        </div>
+      </div>
+      <div class="ai-field">
+        <label for="ai-wind-dir">Wind Skill 目录 <span>可选 · 仅本地 CLI 模式需要</span></label>
+        <div class="ai-row">
+          <input type="text" id="ai-wind-dir" placeholder="留空即可（已填 Key 时走 HTTP，无需 CLI）" spellcheck="false">
+        </div>
+      </div>
+      <div class="ai-field">
+        <label>刷新口径 <span>抓取时按此口径实时求值，可随绑定单独覆盖</span></label>
+        <div class="ai-row">
+          <select id="ai-wind-caliber-mode">
+            <option value="latest">截至最新日期</option>
+            <option value="latestQuarter">截至最新已披露报告期</option>
+            <option value="annual">每年固定日</option>
+            <option value="fixed">指定日期</option>
+          </select>
+          <select id="ai-wind-caliber-anchor">
+            <option value="12-31">12-31 年末</option>
+            <option value="06-30">06-30 中报</option>
+            <option value="09-30">09-30 三季报</option>
+          </select>
+          <input type="date" id="ai-wind-caliber-date">
+        </div>
+      </div>
+      <div class="ai-field">
+        <label for="ai-wind-ttl">多步缓存 <span>小时 · 非末步结果复用以降低开销，0 = 不缓存</span></label>
+        <input type="number" id="ai-wind-ttl" min="0" step="1" placeholder="24">
+      </div>
+    </div>
+    <div class="ai-modal-foot">
+      <button id="ai-save" class="ai-btn ai-btn-primary" type="button">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 云同步（阿里云 Tablestore + OSS）配置弹窗 ============ -->
+<div id="modal-cloud-setup" class="ai-modal" hidden>
+  <div class="ai-modal-card">
+    <div class="ai-modal-head">
+      <h3>云同步 · 阿里云</h3>
+      <button id="btn-close-cloud" class="ai-x" type="button" title="关闭">×</button>
+    </div>
+    <div class="ai-modal-body">
+      <p class="ai-tip" id="cloud-tip">只需填写 AccessKey 两项：素材库、底稿、社区文章、组件素材库、模板库、推产品文档与图片都会存到阿里云，团队所有人看到的是同一份数据，谁都可以修改，改完其他人几秒内自动同步。接入地址、实例名、Bucket、地域均已内置，无需填写。凭证只保存在本机，不会写进安装包。</p>
+      <div class="cloud-status">
+        <span id="cloud-pill-state" class="cloud-pill">检测中…</span>
+        <span id="cloud-pill-store" class="cloud-pill">文档 0 · 待上传 0</span>
+      </div>
+      <div class="ai-field">
+        <label for="cl-ak-id">AccessKey ID <em>*</em></label>
+        <input type="text" id="cl-ak-id" placeholder="LTAI..." spellcheck="false" autocomplete="off">
+      </div>
+      <div class="ai-field">
+        <label for="cl-ak-secret">AccessKey Secret <em>*</em></label>
+        <div class="ai-row">
+          <input type="password" id="cl-ak-secret" placeholder="填写 AccessKey Secret" spellcheck="false" autocomplete="off">
+          <button id="cl-toggle-secret" class="ai-btn" type="button" title="显示/隐藏">显</button>
+        </div>
+      </div>
+      <details class="ai-advanced" id="cloud-advanced">
+        <summary>高级设置（已内置，通常无需修改）</summary>
+        <div class="ai-field">
+          <label for="cl-ts-endpoint">Tablestore 接入地址</label>
+          <input type="text" id="cl-ts-endpoint" placeholder="https://AI-study.cn-hangzhou.ots.aliyuncs.com" spellcheck="false">
+        </div>
+        <div class="ai-field">
+          <label for="cl-ts-instance">Tablestore 实例名</label>
+          <input type="text" id="cl-ts-instance" placeholder="AI-study" spellcheck="false">
+        </div>
+        <div class="ai-field">
+          <label for="cl-ts-prefix">数据表前缀 <span>默认 cafe_</span></label>
+          <input type="text" id="cl-ts-prefix" placeholder="cafe_" spellcheck="false">
+        </div>
+        <div class="ai-field">
+          <label for="cl-oss-region">OSS 地域</label>
+          <input type="text" id="cl-oss-region" placeholder="oss-cn-shanghai" spellcheck="false">
+        </div>
+        <div class="ai-field">
+          <label for="cl-oss-bucket">OSS Bucket</label>
+          <input type="text" id="cl-oss-bucket" placeholder="broadfund-gemini" spellcheck="false">
+        </div>
+        <div class="ai-field">
+          <label for="cl-oss-base">OSS 访问域名 <span>可选 · 留空用默认</span></label>
+          <input type="text" id="cl-oss-base" placeholder="https://broadfund-gemini.oss-cn-shanghai.aliyuncs.com" spellcheck="false">
+        </div>
+      </details>
+      <p id="cloud-msg" class="cloud-msg"></p>
+      <div id="cloud-release" class="cloud-release" hidden>
+        <div class="cloud-release-head">
+          <span>发布新版本</span>
+          <span id="release-current" class="cloud-pill">尚无发布</span>
+        </div>
+        <p class="ai-tip" id="release-tip">选一个打包好的 exe，填好版本号和更新说明，上传后所有人就能在博道咪里更新到新版本。</p>
+        <div class="ai-field">
+          <label for="release-file">安装包（.exe）</label>
+          <div class="ai-row">
+            <input type="text" id="release-file-name" placeholder="还没选择文件" readonly>
+            <button id="btn-release-pick" class="ai-btn" type="button">选择文件</button>
+          </div>
+          <input type="file" id="release-file" accept=".exe" hidden>
+        </div>
+        <div class="ai-field">
+          <label for="release-version">版本号 <em>*</em></label>
+          <input type="text" id="release-version" placeholder="例如 1.2.3" spellcheck="false" autocomplete="off">
+        </div>
+        <div class="ai-field">
+          <label for="release-notes">更新说明 <span>选填 · 最多 2000 字</span></label>
+          <textarea id="release-notes" rows="3" placeholder="这次更新改了什么，一句话说清楚就行"></textarea>
+        </div>
+        <div class="ai-row">
+          <button id="btn-release-upload" class="ai-btn ai-btn-primary" type="button">上传并发布</button>
+          <span id="release-progress" class="cloud-msg"></span>
+        </div>
+        <div id="release-history" class="release-history" hidden></div>
+      </div>
+    </div>
+    <div class="ai-modal-foot">
+      <button id="btn-cloud-pull" class="ai-btn" type="button">立即拉取云端更新</button>
+      <button id="btn-cloud-save" class="ai-btn ai-btn-primary" type="button">保存并连接</button>
+    </div>
+  </div>
+</div>
+
+<script src="/vendor/html2canvas.min.js"></script>
+<script src="/vendor/html-to-image.js"></script>
+<script src="/app.js?v=12"></script>
+<script src="/ui.js?v=2"></script>
+<script src="/longimg.js?v=4"></script>
+<script src="/firstbuy.js?v=2"></script>
+<script src="/baseimage.js?v=5"></script>
+<script src="/chiying.js?v=6"></script>
+<script src="/autoop-boot.js"></script>
+<script src="/atelier/api.js?v=14"></script>
+<script src="/atelier/imaging.js"></script>
+<script src="/atelier/reference-library.js"></script>
+<script src="/atelier/reference-library-ui.js?v=1"></script>
+<script src="/atelier/bgswap.js?v=1"></script>
+<script src="/atelier/redraw.js?v=2"></script>
+<script src="/atelier/workspace-switcher.js"></script>
+
+
+<script src="/atelier/jielan.js?v=6"></script>
+<script src="/yidong.js?v=6"></script>
+<script src="/assets.js?v=26"></script>
+<script src="/vendor/fabric.min.js"></script>
+<script src="/vendor/jszip.min.js"></script>
+<script src="/canvas/core.js?v=5"></script>
+<script src="/canvas/objects.js?v=4"></script>
+<script src="/canvas/project.js?v=6"></script>
+<script src="/vendor/interact.min.js"></script>
+<script src="/vendor/echarts.min.js"></script>
+<script src="/charts.js?v=18"></script>
+<script src="/community.js?v=46"></script>
+<script src="/atelier/dc-model.js?v=1"></script>
+<script src="/atelier/datacenter.js?v=18"></script>
+<script src="/atelier/portfolio-model.js?v=2"></script>
+<script src="/atelier/portfolio.js?v=8"></script>
+<script src="/atelier/rebound-model.js?v=3"></script>
+<script src="/atelier/rebound.js?v=7"></script>
+<script src="/push/tpl.js?v=56"></script>
+<script src="/push/skin-live.js?v=18"></script>
+<script src="/push/render.js?v=88"></script>
+<script src="/push/editor.js?v=80"></script>
+<script src="/push/bind.js?v=36"></script>
+<script src="/push/free-edit.js?v=7"></script>
+<script src="/push/ai.js?v=6"></script>
+<script src="/push/exporter.js?v=21"></script>
+<script src="/push/push.js?v=91"></script>
+<script src="/push/hold-bridge.js?v=3"></script>
+<script src="/complib.js?v=56"></script>
+<script src="/free-replica.js?v=33"></script>
+<script src="/complib-studio.js?v=19"></script>
+<script src="/stylelib.js?v=17"></script>
+<script src="/stylelib-skin.js?v=32"></script>
+<script src="/stylelib-replica.js?v=3"></script>
+<script src="/push/stylekit.js?v=8"></script>
+<script src="/push/apply.js?v=1"></script>
+<script src="/cloud-setup.js?v=22"></script>
+<script src="/hold-panel.js?v=1"></script>
+<script src="/modules.js?v=3"></script>
+</body>
+</html>
+

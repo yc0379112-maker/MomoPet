@@ -1,0 +1,152 @@
+/* 等待画面 · 2D 版
+   配色全部从原画取样，不是猜的：
+     底色 #FDFAF5 · 卡片边框 #EFE8DF · 标签蓝 #E1EAF3
+     文字棕 #5E4128 · z 蓝 #82B0DF · 黄色标记 #FFD993
+   字体：原画的标签是圆体粗字，这里用系统里最接近的圆体族兜底。 */
+
+.w2d{
+  --w2d-bg:#FDFAF5;
+  --w2d-line:#EFE8DF;
+  --w2d-pill:#E1EAF3;
+  --w2d-ink:#5E4128;
+  --w2d-ink-soft:#9C8671;
+  --w2d-blue:#82B0DF;
+  --w2d-yellow:#FFD993;
+
+  box-sizing:border-box;
+  width:100%;
+  max-width:620px;
+  padding:14px 14px 16px;
+  background:var(--w2d-bg);
+  border:1px solid var(--w2d-line);
+  border-radius:22px;
+  box-shadow:0 24px 60px -34px rgba(94,65,40,.42);
+  color:var(--w2d-ink);
+  font-family:"Yuanti SC","YouYuan","PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.w2d *{ box-sizing:border-box; }
+
+/* ---------- 主场景 ---------- */
+.w2d-hero{
+  position:relative;
+  overflow:hidden;
+  border-radius:16px;
+  background:#FEFEFE;
+  aspect-ratio:16 / 9;
+}
+.w2d-hero img{
+  display:block; width:100%; height:100%;
+  object-fit:cover; object-position:50% 42%;
+  transform-origin:50% 60%;
+  animation:w2d-breathe 7s ease-in-out infinite alternate;
+}
+/* 呼吸感：整张图极缓慢地放大缩小。幅度必须小——大了像镜头在抖。 */
+@keyframes w2d-breathe{
+  from{ transform:scale(1) translateY(0); }
+  to{ transform:scale(1.022) translateY(-0.6%); }
+}
+
+/* ---------- 状态行 ---------- */
+.w2d-row{
+  display:flex; align-items:center; gap:10px;
+  padding:14px 6px 10px;
+}
+.w2d-paw{ flex:none; width:22px; height:22px; }
+.w2d-paw svg{ display:block; width:100%; height:100%; }
+.w2d-paw ellipse{ fill:var(--w2d-yellow); }
+
+.w2d-msg{
+  min-width:0;
+  font-size:15px; font-weight:700; letter-spacing:.01em;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.w2d-dots{ display:inline-flex; gap:3px; margin-left:3px; vertical-align:baseline; }
+.w2d-dots i{
+  width:4px; height:4px; border-radius:50%;
+  background:var(--w2d-ink-soft);
+  animation:w2d-dot 1.2s ease-in-out infinite;
+}
+.w2d-dots i:nth-child(2){ animation-delay:.18s; }
+.w2d-dots i:nth-child(3){ animation-delay:.36s; }
+@keyframes w2d-dot{
+  0%,60%,100%{ opacity:.25; transform:translateY(0); }
+  30%{ opacity:1; transform:translateY(-2px); }
+}
+
+.w2d-pill{
+  flex:none; margin-left:auto;
+  padding:7px 18px 8px;
+  background:var(--w2d-pill);
+  border-radius:999px;
+  font-size:15px; font-weight:700; line-height:1.2;
+  color:var(--w2d-ink);
+  transition:background-color .35s ease, transform .35s ease;
+}
+/* 换阶段的瞬间轻轻弹一下，让人注意到状态变了 */
+.w2d-pill.is-pop{ animation:w2d-pop .42s ease-out; }
+@keyframes w2d-pop{
+  0%{ transform:scale(.9); }
+  55%{ transform:scale(1.07); }
+  100%{ transform:scale(1); }
+}
+
+/* ---------- 进度条 ---------- */
+.w2d-bar{
+  height:5px; margin:0 6px 12px;
+  border-radius:999px;
+  background:#F2EAE0;
+  overflow:hidden;
+}
+.w2d-bar i{
+  display:block; height:100%; width:0%;
+  border-radius:999px;
+  background:linear-gradient(90deg,#B9D5EE,var(--w2d-blue));
+  transition:width .28s linear;
+}
+
+/* ---------- 四个阶段 ---------- */
+.w2d-stages{
+  display:grid; grid-template-columns:repeat(4,1fr); gap:10px;
+  margin:0; padding:0; list-style:none;
+}
+.w2d-stages li{
+  position:relative;
+  border-radius:14px;
+  overflow:hidden;
+  background:var(--w2d-bg);
+  opacity:.46;
+  filter:saturate(.7);
+  transform:scale(.975);
+  transform-origin:50% 60%;
+  transition:opacity .4s ease, filter .4s ease, transform .4s ease, box-shadow .4s ease;
+}
+.w2d-stages li img{ display:block; width:100%; height:auto; }
+/* 当前阶段：蓝色描边 + 轻微抬起 */
+.w2d-stages li.is-on{
+  opacity:1;
+  filter:none;
+  transform:scale(1);
+  box-shadow:0 0 0 3px #8FBDE6, 0 12px 22px -12px rgba(94,65,40,.5);
+  z-index:1;
+}
+/* 已经走过的阶段：恢复正常但不加描边 */
+.w2d-stages li.is-done{ opacity:.82; filter:saturate(.92); transform:scale(.99); }
+
+/* 静态模式：关掉全部过渡和动画。截图检查、以及"不要动效"的场景用。 */
+.w2d.is-static,
+.w2d.is-static *{ transition:none !important; animation:none !important; }
+
+@media (prefers-reduced-motion: reduce){
+  .w2d-hero img{ animation:none; }
+  .w2d-dots i{ animation:none; opacity:.6; }
+  .w2d-pill.is-pop{ animation:none; }
+  .w2d-stages li{ transition:none; }
+}
+
+@media (max-width:430px){
+  .w2d{ padding:11px 11px 13px; border-radius:18px; }
+  .w2d-msg{ font-size:14px; }
+  .w2d-pill{ padding:6px 14px 7px; font-size:14px; }
+  .w2d-stages{ gap:7px; }
+}

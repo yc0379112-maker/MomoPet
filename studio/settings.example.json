@@ -1,0 +1,33 @@
+{
+  "windSkillDir": "",
+  "windcodeMap": {
+    "沪深300": "000300.SH",
+    "中证500": "000905.SH",
+    "中证1000": "000852.SH",
+    "上证50": "000016.SH",
+    "创业板指": "399006.SZ",
+    "科创50": "000688.SH",
+    "科创综指": "000680.SH",
+    "中证A500": "000510.SH",
+    "红利指数": "000015.SH"
+  },
+  "sourceMode": "wind",
+  "dcProvider": "ifind",
+  "windMcpUrl": "",
+  "windMcpKey": "",
+  "windCaliber": { "mode": "latest", "anchor": "12-31", "date": "" },
+  "windCacheTtl": 86400000,
+  "ifindSkillDir": "",
+  "ifindApiBaseUrl": "",
+  "ifindAccessToken": "",
+  "ifindRefreshToken": "",
+  "ifindIndexCode": "000905.SH",
+  "ifindCloseIndicator": "close",
+  "ifindSignalIndicators": {
+    "pe": { "indicator": "ths_pe_ttm_sr_index", "params": ["1", "100"] },
+    "pb": { "indicator": "ths_pb_index", "params": ["10", "1"] },
+    "erp": { "indicator": "ths_risk_premium_new_index", "params": [] },
+    "div": { "indicator": "ths_dividend_rate_index", "params": [] },
+    "sharpe": { "indicator": "", "params": [] }
+  }
+}

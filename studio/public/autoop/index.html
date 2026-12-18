@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>自动操作 · 博道电商平台</title>
+  <link rel="stylesheet" href="style.css?v=5">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="4" width="20" height="14" rx="2"></rect>
+          <polygon points="10 8 15 11 10 14 10 8" fill="currentColor" stroke="none"></polygon>
+          <line x1="8" y1="21" x2="16" y2="21"></line>
+        </svg>
+      </div>
+      <div>
+        <h1>自动操作 <span class="ver-tag">留存底稿自动上传</span></h1>
+        <p class="sub">留存底稿自动上传：选底稿/产品/份额 → AI 实时看页面自动操作（备选：录制固定流程回放）</p>
+      </div>
+    </div>
+    <div class="topbar-spacer"></div>
+    <div class="pills" id="healthPills"></div>
+    <button class="btn ghost" id="btnSettings" type="button">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="3"></circle>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+      </svg>
+      设置
+    </button>
+  </header>
+
+  <main class="layout">
+    <!-- 左侧栏 -->
+    <aside class="sidebar">
+      <section class="card">
+        <div class="card-head">
+          <h2>录制与学习 <span class="ver-tag">固定流程 · 备选</span></h2>
+        </div>
+        <div class="rec-box">
+          <button class="btn rec block" id="btnRec" type="button"><span class="rec-dot"></span>开始录制内嵌浏览器操作</button>
+          <button class="btn danger block hidden" id="btnRecStop" type="button">停止录制并让 AI 学习</button>
+          <div class="rec-status hidden" id="recStatus">
+            <span class="rec-dot blink"></span><span class="rec-label">正在录制内嵌浏览器</span><span class="rec-time" id="recTime">00:00</span>
+          </div>
+          <div class="rec-hint hidden" id="recHint">只录制上方「内嵌浏览器」里的真实操作（点击/输入/下拉/上传/页面跳转）和画面，不会录入桌面和其他窗口：直接在内嵌浏览器里操作目标网页即可；中途切到电商平台复制内容也不会被录进去。完成后回到本页面点击「停止录制并让 AI 学习」，AI 会严格按你录到的操作顺序生成流程。</div>
+        </div>
+        <div class="or-line"><span>或上传已有录屏</span></div>
+        <div class="dropzone" id="learnDrop" role="button" tabindex="0" aria-label="选择或拖入操作录屏视频">
+          <div class="dz-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+          </div>
+          <div class="dz-title">点击选择或拖入操作录屏</div>
+          <div class="dz-sub">支持 mp4 / mov / webm / avi，最大 800MB</div>
+          <div class="dz-file hidden" id="learnFileName"></div>
+        </div>
+        <input type="file" id="videoInput" accept="video/*" hidden>
+        <button class="btn primary block" id="btnLearn" type="button" style="margin-top:10px" disabled>开始学习</button>
+        <div class="hint warn hidden" id="learnWarn"></div>
+        <div class="learn-progress hidden" id="learnProgress">
+          <div class="lp-row">
+            <span class="lp-msg" id="learnMsg">准备中…</span>
+            <span class="lp-time" id="learnTime">0.0s</span>
+          </div>
+          <div class="lp-detail hidden" id="learnDetail"></div>
+          <div class="frame-strip hidden" id="learnFrames"></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>流程列表</h2>
+          <div class="head-actions">
+            <button class="btn sm" id="btnNewFlow" type="button">新建空白</button>
+            <button class="btn sm" id="btnDemoFlow" type="button">示例</button>
+          </div>
+        </div>
+        <div class="flow-list" id="flowList"></div>
+      </section>
+    </aside>
+
+    <!-- 右侧主区 -->
+    <section class="main" id="mainArea">
+      <div class="work-col" id="workCol">
+      <!-- 从留存底稿发布：选择底稿 → 选择已绑定变量的流程 → 内嵌浏览器登录好后开始自动发布 -->
+      <section class="card draft-publish-card" id="draftPublishCard">
+        <div class="card-head">
+          <h2>从留存底稿发布</h2>
+          <div class="head-actions">
+            <span class="dp-state" id="draftPublishState">正在加载…</span>
+          </div>
+        </div>
+        <div class="dp-mode-row" id="publishModeRow" role="radiogroup" aria-label="发布方式">
+          <span class="dp-mode-label">发布方式</span>
+          <label class="dp-mode-opt" for="publishModeAi"><input type="radio" name="publishMode" id="publishModeAi" value="ai" checked><span class="dp-mode-opt-main">AI 实时操作<em class="dp-mode-rec">推荐</em></span></label>
+          <label class="dp-mode-opt" for="publishModeFlow"><input type="radio" name="publishMode" id="publishModeFlow" value="flow"><span class="dp-mode-opt-main">固定流程回放（旧）</span></label>
+        </div>
+        <div class="hint dp-mode-hint" id="publishModeHint">AI 实时操作：不需要录制流程或绑定变量。请先在内嵌浏览器打开目标网页并登录，选好底稿/产品/份额后点开始，AI 会逐步看页面自动操作，提交前会弹窗确认。</div>
+        <div class="dp-grid dp-grid-first">
+          <label class="field">
+            <span>发布内容</span>
+            <select id="publishContentType">
+              <option value="draft">留存底稿</option>
+              <option value="community">社区文章</option>
+            </select>
+          </label>
+          <label class="field" id="publishDraftField">
+            <span>留存底稿</span>
+            <select id="draftSelect"></select>
+          </label>
+          <label class="field hidden" id="communityArticleField">
+            <span>社区文章</span>
+            <select id="communityArticleSelect"></select>
+          </label>
+          <label class="field" id="publishFlowField">
+            <span>录制视频流程（AI 按此路径操作）</span>
+            <select id="publishFlowSelect"></select>
+          </label>
+        </div>
+        <div class="dp-grid dp-grid-second" id="publishProductRow">
+          <div class="field">
+            <span class="dp-field-head">产品（博道基金产品库）<button class="btn sm dp-inline-btn" id="btnRefreshProducts" type="button" title="重新读取产品库（含按底稿简称自动匹配）">刷新产品库</button></span>
+            <select id="publishProductSelect"></select>
+          </div>
+          <label class="field">
+            <span>份额类别</span>
+            <select id="publishShareSelect"></select>
+          </label>
+        </div>
+        <div class="hint dp-product-note hidden" id="publishProductNote"></div>
+        <div class="hint dp-share-hint" id="publishShareHint">选 A类+C类：AI 会自动连跑两遍，先 A 后 C；每遍提交前仍会弹确认，也可以随时停止。</div>
+        <div class="dp-from-note hint hidden" id="publishFromNote"></div>
+        <div class="dp-summary" id="draftSummary">正在加载留存底稿…</div>
+        <div class="dp-map" id="publishMap"></div>
+        <div class="dp-ai-materials hidden" id="aiMaterialsPreview"></div>
+        <div class="hint warn hidden" id="publishWarn"></div>
+        <div class="dp-actions">
+          <button class="btn primary" id="btnDraftPublish" type="button" disabled>开始自动发布</button>
+          <span class="hint" style="margin:0" id="publishActionHint">请先在下方【内嵌浏览器】打开目标网页并登录，再点「开始 AI 自动发布」；AI 会逐步看页面自动操作，提交前需要你确认。</span>
+        </div>
+        <div class="dp-run-note hidden" id="publishRunNote"></div>
+        <div class="ai-run-box hidden" id="aiRunBox">
+          <div class="ai-run-head">
+            <div class="ai-run-title" id="aiRunTitle">AI 实时操作</div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              <span class="run-badge hidden" id="aiRunBadge"><span class="dot"></span><span id="aiRunBadgeText"></span></span>
+              <button class="btn sm danger hidden" id="aiStopBtn" type="button" data-ai-act="stop" title="立即停止 AI 实时操作">停止运行</button>
+            </div>
+          </div>
+          <div class="ai-run-steps" id="aiRunSteps"></div>
+          <div class="run-logs ai-run-logs" id="aiRunLogs"></div>
+          <div class="ai-pending hidden" id="aiPendingBox">
+            <div class="ai-pending-msg" id="aiPendingMsg"></div>
+            <div class="ai-pending-actions" id="aiPendingActions"></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="empty-state" id="emptyState">
+        <div class="es-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="8" y1="13" x2="16" y2="13"></line>
+            <line x1="8" y1="17" x2="13" y2="17"></line>
+          </svg>
+        </div>
+        <h3>选择或创建一个自动操作流程开始</h3>
+        <p>在左侧点「开始录制内嵌浏览器操作」录下你在内嵌浏览器里的发布操作（同时记录点击/输入/下拉/上传/页面跳转等真实操作事件与画面，可切去电商平台复制内容），AI 会严格按你录到的真实操作路径生成可编辑的流程草稿；上传已有录屏时按画面帧识别。再到流程编辑器里把变量绑定到留存底稿文段，在上方「内嵌浏览器」登录好后即可从留存底稿一键自动发布。也可以先用内置的「示例：商品发布」在模拟后台里体验完整流程。</p>
+        <div class="es-actions">
+          <button class="btn primary" id="btnDemoFlow2" type="button">试用示例：商品发布</button>
+          <button class="btn" id="btnNewFlow2" type="button">新建空白流程</button>
+        </div>
+      </div>
+
+      <div class="hidden" id="editor">
+        <!-- 基础信息 -->
+        <div class="card">
+          <div class="editor-head">
+            <div class="row-main">
+              <input type="text" class="flow-name" id="flowName" placeholder="流程名称" maxlength="120">
+              <span class="dirty-dot hidden" id="dirtyDot">● 未保存</span>
+              <button class="btn" id="btnReset" type="button">重置修改</button>
+              <button class="btn primary" id="btnSave" type="button">保存流程</button>
+            </div>
+            <div class="editor-grid">
+              <label class="field">
+                <span>起始网址</span>
+                <input type="text" id="flowStartUrl" placeholder="https://… 或本机示例页 /autoop/demo-shop.html">
+              </label>
+              <label class="field">
+                <span>流程说明</span>
+                <input type="text" id="flowDesc" placeholder="一句话说明这个流程做什么">
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 材料变量 -->
+        <div class="card">
+          <div class="card-head">
+            <h2>材料变量</h2>
+            <div class="head-actions">
+              <button class="btn sm" id="btnAddVar" type="button">+ 添加变量</button>
+            </div>
+          </div>
+          <div class="var-head-row">
+            <span>变量 key（{{key}}）</span><span>中文标签</span><span>类型</span><span>绑定留存底稿</span><span>默认值（文本）</span><span>必填</span><span></span>
+          </div>
+          <div id="varList"></div>
+          <div class="hint var-bind-hint">绑定后，自动发布时该变量会自动填入选中的留存底稿对应文段；「产品名称 / 产品全称 / 基金代码 / 份额类别 / 份额字母」绑定来自上方发布面板选择的产品与份额；不绑定则按默认值/手动填写。</div>
+        </div>
+
+        <!-- 操作步骤 -->
+        <div class="card">
+          <div class="card-head">
+            <h2>操作步骤</h2>
+            <div class="head-actions">
+              <button class="btn sm" id="btnToggleAll" type="button">全部折叠</button>
+              <button class="btn sm" id="btnAddStep" type="button">+ 添加步骤</button>
+            </div>
+          </div>
+          <div id="stepList"></div>
+        </div>
+
+        <!-- 运行 -->
+        <div class="card">
+          <div class="card-head">
+            <h2>运行流程</h2>
+            <span class="run-badge hidden" id="runBadge"><span class="dot"></span><span id="runBadgeText"></span></span>
+          </div>
+          <div class="open-first" id="openFirst">
+            <div class="of-row">
+              <button class="btn" id="btnOpenPage" type="button">① 在内嵌浏览器打开流程起始页</button>
+              <button class="btn sm" id="btnRefreshPage" type="button">刷新状态</button>
+            </div>
+            <div class="page-state" id="pageState">内嵌浏览器还没打开网页：请在上方「内嵌浏览器」里打开并登录你要操作的页面，然后再点开始运行。</div>
+          </div>
+          <div class="run-vars" id="runVars"></div>
+          <div class="run-actions">
+            <button class="btn primary" id="btnRun" type="button">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+              开始运行
+            </button>
+            <button class="btn danger hidden" id="btnStop" type="button">停止运行</button>
+            <span class="hint" style="margin:0" id="runHint">先在上方「内嵌浏览器」里打开并登录目标网页 → 再点开始运行：自动化会在这个内嵌浏览器里直接操作，画面实时显示在上方；提交确认或遇到问题时在电脑屏幕上弹窗；你的人工处理会更新流程。</span>
+          </div>
+          <div class="run-output hidden" id="runOutput">
+            <div class="run-progress" id="runProgress"><i></i></div>
+            <div class="run-steps" id="runSteps"></div>
+            <div class="run-logs" id="runLogs"></div>
+            <div class="run-banner hidden" id="runBanner"></div>
+          </div>
+        </div>
+      </div>
+      </div>
+
+      <!-- 内嵌浏览器：页面里直接打开并登录任意网页，自动化就在同一个浏览器里执行 -->
+      <section class="card embed-card" id="embedCard">
+        <div class="card-head">
+          <h2>内嵌浏览器</h2>
+          <div class="head-actions">
+            <span class="embed-state" id="embedState">未打开</span>
+          </div>
+        </div>
+        <div class="embed-toolbar">
+          <button class="btn sm" id="embedBack" type="button" title="后退">←</button>
+          <button class="btn sm" id="embedForward" type="button" title="前进">→</button>
+          <button class="btn sm" id="embedReload" type="button" title="刷新页面">↻</button>
+          <input type="text" id="embedUrl" class="embed-url" placeholder="输入网址后回车（也可直接在下方画面里点链接、登录）" autocomplete="off" spellcheck="false">
+          <button class="btn sm" id="embedGo" type="button">打开</button>
+          <button class="btn sm" id="embedPaste" type="button" title="把剪贴板里的文字粘贴到内嵌浏览器当前输入框">粘贴文字</button>
+          <button class="btn sm" id="embedToggle" type="button" title="放大内嵌浏览器，隐藏左右栏">放大</button>
+        </div>
+        <div class="embed-ime-row">
+          <input type="text" id="embedTypeInput" placeholder="中文输入栏：在这里用输入法打字，回车或点「发送」把文字送到内嵌浏览器当前输入框" autocomplete="off" spellcheck="false">
+          <button id="embedSendText" class="btn sm" type="button">发送</button>
+        </div>
+        <div class="embed-view" id="embedView">
+          <img id="embedScreen" alt="内嵌浏览器画面：点击可直接操作页面，键盘输入会发送到页面" tabindex="0" draggable="false">
+          <div class="embed-mask" id="embedMask">正在启动内嵌浏览器…</div>
+          <div class="embed-chooser hidden" id="embedChooser">
+            <span id="embedChooserText">网页正在请求选择要上传的文件/图片</span>
+            <button class="btn sm primary" id="embedChooseFile" type="button">选择本地文件</button>
+            <button class="btn sm" id="embedChooseCancel" type="button">取消</button>
+          </div>
+        </div>
+        <input type="file" id="embedFileInput" hidden>
+        <div class="embed-hint" title="点击画面定位输入框后可打字或按 Ctrl+V 粘贴（也可点「粘贴文字」）；需要输入中文时，先在画面里点目标输入框，再到「中文输入栏」用输入法打字，回车或点「发送」；按住画面移动可拖动滑块验证/拼图；录制时只录这个画面，切去电商平台复制内容不会被录进去。">点击画面定位输入框后：可用「中文输入栏」打字回车发送，或 Ctrl+V /「粘贴文字」；按住画面拖动可操作滑块验证/拼图；录制只录此画面，切去平台复制不会被录。</div>
+      </section>
+    </section>
+  </main>
+
+  <!-- 弹窗容器：待确认弹窗独立挂载，避免被设置/预览弹窗覆盖 -->
+  <div id="pendingRoot"></div>
+  <div id="modalRoot"></div>
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <script src="app.js?v=11"></script>
+</body>
+</html>

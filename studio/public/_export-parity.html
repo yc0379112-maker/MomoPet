@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>导出保真度对照 · 头图遮罩</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/push/push.css?v=64">
+<style>
+  body { margin: 0; background: #F2F5F9; }
+  #probe { font: 13px/1.6 monospace; margin: 0; background: #fff; padding: 10px 14px; white-space: pre-wrap; border-bottom: 1px solid #B9CCE4; }
+  .wrap { padding: 16px; display: flex; flex-direction: column; gap: 18px; align-items: flex-start; }
+  .box { width: 1080px; }
+  h3 { font: 600 14px/1.4 system-ui; color: #22344F; margin: 0 0 8px; }
+  .pv { width: 1080px; overflow: hidden; background: #fff; box-shadow: 0 4px 18px rgba(20, 40, 70, .12); }
+  .inner { width: 1080px; transform: scale(.5); transform-origin: top left; }
+  #shot { display: block; width: 1080px; }
+  #cropOn { display: block; width: 540px; }
+</style>
+</head>
+<body>
+<pre id="probe">pending</pre>
+<div class="wrap">
+  <div class="box"><h3>A · 画布（实时 DOM，50%）</h3><div class="pv" id="pvA"><div class="inner" id="liveWrap"></div></div></div>
+  <div class="box"><h3>B · 导出图（PushExport.exportPNG 真实链路，显示 1080）</h3><div class="pv" id="pvB"><img id="shot" alt=""></div></div>
+  <div class="box"><h3>C · 导出图 1:1 裁切（头图底部渐隐区，画布逻辑宽度 540）</h3><div class="pv" id="pvC" style="width:540px"><img id="cropOn" alt=""></div></div>
+</div>
+<script src="/push/tpl.js?v=27"></script>
+<script src="/push/render.js?v=50"></script>
+<script src="/vendor/html-to-image.js"></script>
+<script src="/vendor/html2canvas.min.js"></script>
+<script src="/push/exporter.js?v=7"></script>
+<script>
+(async function () {
+  var R = window.PushRender;
+  var probe = document.getElementById('probe');
+  var log = function (s) { probe.textContent += s + '\n'; };
+  var TXT = '11月12日，证监会提出打好稳市场、稳预期“组合拳”，加大权益类产品供给，鼓励主动ETF加快建仓。截至三季度末，险资持有A股流通市值达1.71万亿元，环比增长8.74%，长线资金仍在波动中加仓。作为中盘宽基核心指数，中证500有望受益于增量资金借道ETF配置，配置价值进一步凸显。';
+
+  var doc = { meta: { styleId: 'blue-classic', outputW: 2160 }, floors: [] };
+  doc.floors.push({
+    id: 'fh', type: 'hero', tpl: 'floor-hero', preset: 'hero', freq: 'high', lock: false,
+    heroimg: '/push/hero-default.jpg', heromask: true, heromaskH: 240, heromaskA: 100,
+    blocks: [
+      { id: 'h1', tpl: 'heading-xl', span: 100, content: { text: '中证500 · 中盘成长新主线' } },
+      { id: 'h2', tpl: 'text-body', span: 100, content: { text: '增量资金借道ETF，配置价值再凸显' } }
+    ]
+  });
+  doc.floors.push({
+    id: 'f1', type: 'hot', tpl: 'floor-card', freq: 'high',
+    blocks: [
+      { id: 'b1a', tpl: 'heading-l', span: 100, content: { kicker: '', text: '热点直击', showRule: true } },
+      { id: 'b1b', tpl: 'text-body', span: 100, content: { text: TXT } }
+    ]
+  });
+  doc.floors.push({
+    id: 'f2', type: 'normal', tpl: 'floor-card', freq: 'mid',
+    blocks: [
+      { id: 'b2a', tpl: 'heading-l', span: 100, content: { kicker: '', text: '第3段', showRule: true } },
+      { id: 'b2b', tpl: 'text-body', span: 100, content: { text: TXT } }
+    ]
+  });
+
+  var host = document.createElement('div');
+  host.className = 'push-page';
+  R.renderPage(host, doc, { editing: false });
+  document.getElementById('liveWrap').appendChild(host);
+
+  await Promise.all(Array.prototype.map.call(host.querySelectorAll('img'), function (im) {
+    return im.decode ? im.decode().catch(function () {}) : Promise.resolve();
+  }));
+  if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) {} }
+  await new Promise(function (r) { setTimeout(r, 160); });
+
+  var heroEl = host.querySelector('.ps-heroimg');
+  var hostBox = host.getBoundingClientRect();
+  var k = hostBox.width / host.offsetWidth;
+  var heroBox = heroEl ? heroEl.getBoundingClientRect() : null;
+  var heroTop = heroBox ? Math.round((heroBox.top - hostBox.top) / k) : 0;
+  var heroBottom = heroBox ? Math.round((heroBox.bottom - hostBox.top) / k) : 0;
+
+  probe.textContent =
+    'engine=' + (window.htmlToImage ? 'html-to-image' : (window.html2canvas ? 'html2canvas' : 'none')) +
+    '\npage ' + host.offsetWidth + 'x' + host.offsetHeight +
+    '\nhero top=' + heroTop + ' bottom=' + heroBottom + ' h=' + (heroBottom - heroTop) +
+    '\nmask=' + (heroEl ? (heroEl.className + ' | --ps-hm-h=' + heroEl.style.getPropertyValue('--ps-hm-h') +
+      ' --ps-hm-o=' + heroEl.style.getPropertyValue('--ps-hm-o')) : 'none') + '\n';
+
+  var res = null;
+  try {
+    res = await window.PushExport.exportPNG({ page: host, doc: doc });
+    document.getElementById('shot').src = URL.createObjectURL(res.blob);
+    log('shot ' + res.width + 'x' + res.height + '  blob=' + res.blob.size);
+  } catch (e) { log('FAIL: ' + (e && e.stack || e)); }
+
+  if (res) {
+    var sc = res.width / host.offsetWidth;
+    var y2 = Math.round(heroBottom * sc);
+    var img = new Image();
+    img.src = document.getElementById('shot').src;
+    await img.decode().catch(function () {});
+
+    var c = document.createElement('canvas');
+    c.width = img.naturalWidth; c.height = img.naturalHeight;
+    var gc = c.getContext('2d');
+    gc.drawImage(img, 0, 0);
+
+    var cw = 1080, ch = 1240;
+    var cx = Math.round(res.width / 2 - cw / 2);
+    var cy = Math.max(0, Math.min(res.height - ch, y2 - 1000));
+    var cut = document.createElement('canvas');
+    cut.width = 540; cut.height = 620;
+    cut.getContext('2d').drawImage(c, cx, cy, cw, ch, 0, 0, 540, 620);
+    document.getElementById('cropOn').src = cut.toDataURL('image/png');
+
+    var rows = [];
+    for (var dy = -360; dy <= 60; dy += 30) {
+      var y = y2 + dy;
+      if (y < 0 || y >= c.height) continue;
+      var d = gc.getImageData(Math.round(res.width / 2), y, 1, 1).data;
+      rows.push('y' + (dy >= 0 ? '+' : '') + dy + '  rgb(' + d[0] + ',' + d[1] + ',' + d[2] + ')');
+    }
+    log('中轴采样（导出图像素，y0 = 头图底边）:');
+    log('  ' + rows.join('\n  '));
+  }
+
+  document.getElementById('pvA').style.height = (host.offsetHeight * 0.5) + 'px';
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1275 @@
+{
+  "version": 1,
+  "source": "博道基金官网 基金产品列表 http://www.bdfund.cn/products/index.html",
+  "fetchedAt": "2026-12-16",
+  "note": "官网展示的份额类别（A/C/Y/T 等）按名称末尾字母归并；电商平台上的产品显示名如与官网不同，可把 platformName 改成平台搜索时使用的名称（会自动作为匹配别名并优先给 {{product}} 使用）。",
+  "products": [
+    {
+      "id": "008318",
+      "name": "博道久航混合",
+      "shortName": "久航混合",
+      "aliases": [
+        "博道久航混合",
+        "久航混合",
+        "博道久航"
+      ],
+      "defaultShare": "A",
+      "shares": [
+        {
+          "class": "A",
+          "code": "008318",
+          "name": "博道久航混合A",
+          "label": "A类"
+        },
+        {
+          "class": "C",
+          "code": "008319",
+          "name": "博道久航混合C",
+          "label": "C类"
+        },
+        {
+          "class": "T",
+          "code": "031456",
+          "name": "博道久航混合T",
+          "label": "T类"
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "007126",
+      "name": "博道远航混合",
+      "shortName": "远航混合",
+      "aliases": [
+        "博道远航混合",
+        "远航混合",
+        "博道远航"
+      ],
+      "defaultShare": "A",
+      "shares": [
+        {
+          "class": "A",
+          "code": "007126",
+          "name": "博道远航混合A",
+          "label": "A类"
+        },
+        {
+          "class": "C",
+          "code": "007127",
+          "name": "博道远航混合C",
+          "label": "C类"
+        },
+        {
+          "class": "T",
+          "code": "031443",
+          "name": "博道远航混合T",
+          "label": "T类"
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "012124",
+      "name": "博道盛彦混合",
+      "shortName": "盛彦混合",
+      "aliases": [
+        "博道盛彦混合",
+        "盛彦混合",
+        "博道盛彦"
+      ],
+      "defaultShare": "A",
+      "shares": [
+        {
+          "class": "A",
+          "code": "012124",
+          "name": "博道盛彦混合A",
+          "label": "A类"
+        },
+        {
+          "class": "C",
+          "code": "012125",
+          "name": "博道盛彦混合C",
+          "label": "C类"
+        },
+        {
+          "class": "T",
+          "code": "031334",
+          "name": "博道盛彦混合T",
+          "label": "T类"
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "025020",
+      "name": "博道中证全指指数增强",
+      "shortName": "中证全指指数增强",
+      "aliases": [
+        "博道中证全指指数增强",
+        "中证全指指数增强",
+        "中证全指",
+        "全指",
+        "全指增强",
+        "博道中证全指"
+      ],
+      "defaultShare": "A",
+      "shares": [
+        {
+          "class": "A",
+          "code": "025020",
+          "name": "博道中证全指指数增强A",
+          "label": "A类"
+        },
+        {
+          "class": "C",
+          "code": "025021",
+          "name": "博道中证全指指数增强C",
+          "label": "C类"
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "023901",
+      "name": "博道上证科创板综合指数增强",
+      "shortName": "上证科创板综合指数增强",
+      "aliases": [
+        "博道上证科创板综合指数增强",
+        "上证科创板综合指数增强",
+        "科创",
+        "科创综指",
+        "科创板综指",
+        "科创板综合指数增强",
+        "科创指数增强",
+        "博道科创综指",
+        "博道科创",
+        "博道科创综指增强",
+        "博道上证科创板综合",
+        "上证科创板综合"
+      ],
+      "defaultShare": "A",
+      "shares": [
+        {
+          "class": "A",
+          "code": "023901",
+          "name": "博道上证科创板综合指数增强A",
+          "label": "A类"
+        },
+        {
+          "class": "C",
+          "code": "023902",
+          "name": "博道上证科创板综合指数增强C",
+          "label": "C类"
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "022745",
+      "name": "博道中证A500指数增强",
+      "shortName": "中证A500指数增强",
+      "aliases": [
+        "博道中证A500指数增强",
+        "中证A500指数增强",
+        "中证A500",
+        "A500",
+        "A500增强",
+        "博道中证A500"
+      ],
+      "defaultShare": "A",
+      "shares": [
+        {
+          "class": "A",
+          "code": "022745",
+          "name": "博道中证A500指数增强A",
+          "label": "A类"
+        },
+        {
+          "class": "C",
+          "code": "022746",
+          "name": "博道中证A500指数增强C",
+          "label": "C类"
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "022866",
+      "name": "博道沪深300指数量化增强",
+      "shortName": "沪深300指数量化增强",
+      "aliases": [
+        "博道沪深300指数量化增强",
+        "沪深300指数量化增强",
+        "沪深300量化",
+        "300量化",
+        "博道沪深300指数",
+        "博道沪深300",
+        "沪深300指数",
+        "沪深300"
+      ],
+      "defaultShare": "A",
+      "shares": [
+        {
+          "class": "A",
+          "code": "022866",
+          "name": "博道沪深300指数量化增强A",
+          "label": "A类"
+        },
+        {
+          "class": "C",
+          "code": "022867",
+          "name": "博道沪深300指数量化增强C",
+          "label": "C类"
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "023499",
+      "name": "博道中证800指数增强",
+      "shortName": "中证800指数增强",
+      "aliases": [
+        "博道中证800指数增强",
+        "中证800指数增强",
+        "中证800",
+        "800",
+        "800增强",
+        "博道中证800"
+      ],
+      "defaultShare": "A",
+      "shares": [
+        {
+          "class": "A",
+          "code": "023499",
+          "name": "博道中证800指数增强A",
+          "label": "A类"
+        },
+        {
+          "class": "C",
+          "code": "023500",
+          "name": "博道中证800指数增强C",
+          "label": "C类"
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "021915",
+      "name": "博道大盘价值股票",
+      "shortName": "大盘价值股票",
+      "aliases": [
+        "博道大盘价值股票",
+        "大盘价值股票",
+        "大盘价值",
+        "博道大盘价值"
+      ],
+      "defaultShare": "A",
+      "shares": [
+        {
+          "class": "A",
+          "code": "021915",
+          "name": "博道大盘价值股票A",
+          "label": "A类"
+        },
+        {
+          "class": "C",
+          "code": "021916",
+          "name": "博道大盘价值股票C",
+          "label": "C类"
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "022003",
+      "name": "博道大盘成长股票",
+      "shortName": "大盘成长股票",
+      "aliases": [
+        "博道大盘成长股票",
+        "大盘成长股票",
+        "大盘成长",
+        "博道大盘成长"
+      ],
+      "defaultShare": "A",
+      "shares": [
+        {
+          "class": "A",
+          "code": "022003",
+          "name": "博道大盘成长股票A",
+          "label": "A类"
+        },
+        {
+          "class": "C",
+          "code": "022004",
+          "name": "博道大盘成长股票C",
+          "label": "C类"
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "006593",
+      "name": "博道中证500增强",
+      "shortName": "中证500增强",
+      "aliases": [
+        "博道中证500增强",
+        "中证500增强",
+        "中证500",
+        "500",
+        "500增强",
+        "博道中证500"
+      ],
+      "defaultShare": "A",
+      "shares": [
+        {
+          "class": "A",
+          "code": "006593",
+          "name": "博道中证500增强A",
+          "label": "A类"
+        },
+        {
+          "class": "C",
+          "code": "006594",
+          "name": "博道中证500增强C",
+          "label": "C类"
+        },
+        {
+          "class": "Y",
+          "code": "025038",
+          "name": "博道中证500增强Y",
+          "label": "Y类"
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "007044",
+      "name": "博道沪深300增强",
+      "shortName": "沪深300增强",
+      "aliases": [
+        "博道沪深300增强",
+        "沪深300增强",
+        "沪深300",
+        "300",
+        "HS300",
+        "博道沪深300"
+      ],
+      "defaultShare": "A",
+      "shares": [
+        {
+          "class": "A",
+          "code": "007044",
+          "name": "博道沪深300增强A",
+          "label": "A类"
+        },
+        {
+          "class": "C",
+          "code": "007045",
+          "name": "博道沪深300增强C",
+          "label": "C类"
+        },
+        {
+          "class": "Y",
+          "code": "025932",
+          "name": "博道沪深300增强Y",
+          "label": "Y类"
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "007470",
+      "name": "博道叁佰智航",
+      "shortName": "叁佰智航",
+      "aliases": [
+        "博道叁佰智航",
+        "叁佰智航",
+        "叁佰",
+        "300智航"
+      ],
+      "defaultShare": "A",
+      "shares": [
+        {
+          "class": "A",
+          "code": "007470",
+          "name": "博道叁佰智航A",
+          "label": "A类"
+        },
+        {
+          "class": "C",
+          "code": "007471",
+          "name": "博道叁佰智航C",
+          "label": "C类"
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "007831",
+      "name": "博道伍佰智航",
+      "shortName": "伍佰智航",
+      "aliases": [
+        "博道伍佰智航",
+        "伍佰智航",
+        "伍佰",
+        "500智航"
+      ],
+      "defaultShare": "A",
+      "shares": [
+        {
+          "class": "A",
+          "code": "007831",
+          "name": "博道伍佰智航A",
+          "label": "A类"
+        },
+        {
+          "class": "C",
+          "code": "007832",
+          "name": "博道伍佰智航C",
+          "label": "C类"
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "010998",
+      "name": "博道消费智航",
+      "shortName": "消费智航",
+      "aliases": [
+        "博道消费智航",
+        "消费智航",
+        "消费"
+      ],
+      "defaultShare": "A",
+      "shares": [
+        {
+          "class": "A",
+          "code": "010998",
+          "name": "博道消费智航A",
+          "label": "A类"
+        },
+        {
+          "class": "C",
+          "code": "018695",
+          "name": "博道消费智航C",
+          "label": "C类"
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "013641",
+      "name": "博道成长智航股票",
+      "shortName": "成长智航股票",
+      "aliases": [
+        "博道成长智航股票",
+        "成长智航股票",
+        "成长",
+        "成长智航",
+        "博道成长智航"
+      ],
+      "defaultShare": "A",
+      "shares": [
+        {
+          "class": "A",
+          "code": "013641",
+          "name": "博道成长智航股票A",
+          "label": "A类"
+        },
+        {
+          "class": "C",
+          "code": "013642",
+          "name": "博道成长智航股票C",
+          "label": "C类"
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "017644",
+      "name": "博道中证1000指数增强",
+      "shortName": "中证1000指数增强",
+      "aliases": [
+        "博道中证1000指数增强",
+        "中证1000指数增强",
+        "中证1000",
+        "1000",
+        "1000增强",
+        "博道中证1000"
+      ],
+      "defaultShare": "A",
+      "shares": [
+        {
+          "class": "A",
+          "code": "017644",
+          "name": "博道中证1000指数增强A",
+          "label": "A类"
+        },
+        {
+          "class": "C",
+          "code": "017645",
+          "name": "博道中证1000指数增强C",
+          "label": "C类"
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "019124",
+      "name": "博道红利智航股票",
+      "shortName": "红利智航股票",
+      "aliases": [
+        "博道红利智航股票",
+        "红利智航股票",
+        "红利",
+        "红利智航",
+        "博道红利智航"
+      ],
+      "defaultShare": "A",
+      "shares": [
+        {
+          "class": "A",
+          "code": "019124",
+          "name": "博道红利智航股票A",
+          "label": "A类"
+        },
+        {
+          "class": "C",
+          "code": "019125",
+          "name": "博道红利智航股票C",
+          "label": "C类"
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "026351",
+      "name": "博道衍晟混合",
+      "shortName": "衍晟混合",
+      "aliases": [
+        "博道衍晟混合",
+        "衍晟混合",
+        "博道衍晟"
+      ],
+      "defaultShare": "A",
+      "shares": [
+        {
+          "class": "A",
+          "code": "026351",
+          "name": "博道衍晟混合A",
+          "label": "A类"
+        },
+        {
+          "class": "C",
+          "code": "026352",
+          "name": "博道衍晟混合C",
+          "label": "C类"
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "026791",
+      "name": "博道星航混合",
+      "shortName": "星航混合",
+      "aliases": [
+        "博道星航混合",
+        "星航混合",
+        "博道星航"
+      ],
+      "defaultShare": "",
+      "shares": [
+        {
+          "class": "",
+          "code": "026791",
+          "name": "博道星航混合",
+          "label": ""
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "027935",
+      "name": "博道衍昭混合",
+      "shortName": "衍昭混合",
+      "aliases": [
+        "博道衍昭混合",
+        "衍昭混合",
+        "博道衍昭"
+      ],
+      "defaultShare": "",
+      "shares": [
+        {
+          "class": "",
+          "code": "027935",
+          "name": "博道衍昭混合",
+          "label": ""
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "019037",
+      "name": "博道中证同业存单AAA指数7天持有期",
+      "shortName": "中证同业存单AAA指数7天持有期",
+      "aliases": [
+        "博道中证同业存单AAA指数7天持有期",
+        "中证同业存单AAA指数7天持有期",
+        "博道中证同业存单AAA指数7天",
+        "中证同业存单AAA指数7天"
+      ],
+      "defaultShare": "",
+      "shares": [
+        {
+          "class": "",
+          "code": "019037",
+          "name": "博道中证同业存单AAA指数7天持有期",
+          "label": ""
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "008547",
+      "name": "博道安远6个月持有期",
+      "shortName": "安远6个月持有期",
+      "aliases": [
+        "博道安远6个月持有期",
+        "安远6个月持有期",
+        "博道安远6个月",
+        "安远6个月"
+      ],
+      "defaultShare": "",
+      "shares": [
+        {
+          "class": "",
+          "code": "008547",
+          "name": "博道安远6个月持有期",
+          "label": ""
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "013693",
+      "name": "博道盛兴一年持有期混合",
+      "shortName": "盛兴一年持有期混合",
+      "aliases": [
+        "博道盛兴一年持有期混合",
+        "盛兴一年持有期混合",
+        "博道盛兴一年持有期",
+        "博道盛兴一年",
+        "盛兴一年持有期",
+        "盛兴一年"
+      ],
+      "defaultShare": "",
+      "shares": [
+        {
+          "class": "",
+          "code": "013693",
+          "name": "博道盛兴一年持有期混合",
+          "label": ""
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "008208",
+      "name": "博道嘉泰回报混合",
+      "shortName": "嘉泰回报混合",
+      "aliases": [
+        "博道嘉泰回报混合",
+        "嘉泰回报混合",
+        "博道嘉泰回报",
+        "嘉泰回报"
+      ],
+      "defaultShare": "",
+      "shares": [
+        {
+          "class": "",
+          "code": "008208",
+          "name": "博道嘉泰回报混合",
+          "label": ""
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "027763",
+      "name": "博道锦航混合",
+      "shortName": "锦航混合",
+      "aliases": [
+        "博道锦航混合",
+        "锦航混合",
+        "博道锦航"
+      ],
+      "defaultShare": "A",
+      "shares": [
+        {
+          "class": "A",
+          "code": "027763",
+          "name": "博道锦航混合A",
+          "label": "A类"
+        },
+        {
+          "class": "C",
+          "code": "027764",
+          "name": "博道锦航混合C",
+          "label": "C类"
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "006160",
+      "name": "博道启航混合",
+      "shortName": "启航混合",
+      "aliases": [
+        "博道启航混合",
+        "启航混合",
+        "博道启航"
+      ],
+      "defaultShare": "A",
+      "shares": [
+        {
+          "class": "A",
+          "code": "006160",
+          "name": "博道启航混合A",
+          "label": "A类"
+        },
+        {
+          "class": "C",
+          "code": "006161",
+          "name": "博道启航混合C",
+          "label": "C类"
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "006511",
+      "name": "博道卓远混合",
+      "shortName": "卓远混合",
+      "aliases": [
+        "博道卓远混合",
+        "卓远混合",
+        "博道卓远"
+      ],
+      "defaultShare": "A",
+      "shares": [
+        {
+          "class": "A",
+          "code": "006511",
+          "name": "博道卓远混合A",
+          "label": "A类"
+        },
+        {
+          "class": "C",
+          "code": "006512",
+          "name": "博道卓远混合C",
+          "label": "C类"
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "007825",
+      "name": "博道志远混合",
+      "shortName": "志远混合",
+      "aliases": [
+        "博道志远混合",
+        "志远混合",
+        "博道志远"
+      ],
+      "defaultShare": "A",
+      "shares": [
+        {
+          "class": "A",
+          "code": "007825",
+          "name": "博道志远混合A",
+          "label": "A类"
+        },
+        {
+          "class": "C",
+          "code": "007826",
+          "name": "博道志远混合C",
+          "label": "C类"
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "008467",
+      "name": "博道嘉瑞混合",
+      "shortName": "嘉瑞混合",
+      "aliases": [
+        "博道嘉瑞混合",
+        "嘉瑞混合",
+        "博道嘉瑞"
+      ],
+      "defaultShare": "A",
+      "shares": [
+        {
+          "class": "A",
+          "code": "008467",
+          "name": "博道嘉瑞混合A",
+          "label": "A类"
+        },
+        {
+          "class": "C",
+          "code": "008468",
+          "name": "博道嘉瑞混合C",
+          "label": "C类"
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "010404",
+      "name": "博道盛利6个月持有期混合",
+      "shortName": "盛利6个月持有期混合",
+      "aliases": [
+        "博道盛利6个月持有期混合",
+        "盛利6个月持有期混合",
+        "博道盛利6个月持有期",
+        "博道盛利6个月",
+        "盛利6个月持有期",
+        "盛利6个月"
+      ],
+      "defaultShare": "",
+      "shares": [
+        {
+          "class": "",
+          "code": "010404",
+          "name": "博道盛利6个月持有期混合",
+          "label": ""
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "008793",
+      "name": "博道嘉元混合",
+      "shortName": "嘉元混合",
+      "aliases": [
+        "博道嘉元混合",
+        "嘉元混合",
+        "博道嘉元"
+      ],
+      "defaultShare": "A",
+      "shares": [
+        {
+          "class": "A",
+          "code": "008793",
+          "name": "博道嘉元混合A",
+          "label": "A类"
+        },
+        {
+          "class": "C",
+          "code": "008794",
+          "name": "博道嘉元混合C",
+          "label": "C类"
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "010147",
+      "name": "博道嘉兴一年持有期混合",
+      "shortName": "嘉兴一年持有期混合",
+      "aliases": [
+        "博道嘉兴一年持有期混合",
+        "嘉兴一年持有期混合",
+        "博道嘉兴一年持有期",
+        "博道嘉兴一年",
+        "嘉兴一年持有期",
+        "嘉兴一年"
+      ],
+      "defaultShare": "",
+      "shares": [
+        {
+          "class": "",
+          "code": "010147",
+          "name": "博道嘉兴一年持有期混合",
+          "label": ""
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "010967",
+      "name": "博道嘉丰混合",
+      "shortName": "嘉丰混合",
+      "aliases": [
+        "博道嘉丰混合",
+        "嘉丰混合",
+        "博道嘉丰"
+      ],
+      "defaultShare": "A",
+      "shares": [
+        {
+          "class": "A",
+          "code": "010967",
+          "name": "博道嘉丰混合A",
+          "label": "A类"
+        },
+        {
+          "class": "C",
+          "code": "010968",
+          "name": "博道嘉丰混合C",
+          "label": "C类"
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "015104",
+      "name": "博道研究恒选混合",
+      "shortName": "研究恒选混合",
+      "aliases": [
+        "博道研究恒选混合",
+        "研究恒选混合",
+        "博道研究恒选",
+        "研究恒选"
+      ],
+      "defaultShare": "A",
+      "shares": [
+        {
+          "class": "A",
+          "code": "015104",
+          "name": "博道研究恒选混合A",
+          "label": "A类"
+        },
+        {
+          "class": "C",
+          "code": "015105",
+          "name": "博道研究恒选混合C",
+          "label": "C类"
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "016637",
+      "name": "博道和瑞多元稳健6个月持有期混合",
+      "shortName": "和瑞多元稳健6个月持有期混合",
+      "aliases": [
+        "博道和瑞多元稳健6个月持有期混合",
+        "和瑞多元稳健6个月持有期混合",
+        "博道和瑞多元稳健6个月持有期",
+        "博道和瑞多元稳健6个月",
+        "和瑞多元稳健6个月持有期",
+        "和瑞多元稳健6个月"
+      ],
+      "defaultShare": "A",
+      "shares": [
+        {
+          "class": "A",
+          "code": "016637",
+          "name": "博道和瑞多元稳健6个月持有期混合A",
+          "label": "A类"
+        },
+        {
+          "class": "C",
+          "code": "016638",
+          "name": "博道和瑞多元稳健6个月持有期混合C",
+          "label": "C类"
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "016840",
+      "name": "博道惠泰优选混合",
+      "shortName": "惠泰优选混合",
+      "aliases": [
+        "博道惠泰优选混合",
+        "惠泰优选混合",
+        "博道惠泰优选",
+        "惠泰优选"
+      ],
+      "defaultShare": "A",
+      "shares": [
+        {
+          "class": "A",
+          "code": "016840",
+          "name": "博道惠泰优选混合A",
+          "label": "A类"
+        },
+        {
+          "class": "C",
+          "code": "016841",
+          "name": "博道惠泰优选混合C",
+          "label": "C类"
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "019497",
+      "name": "博道明远混合",
+      "shortName": "明远混合",
+      "aliases": [
+        "博道明远混合",
+        "明远混合",
+        "博道明远"
+      ],
+      "defaultShare": "A",
+      "shares": [
+        {
+          "class": "A",
+          "code": "019497",
+          "name": "博道明远混合A",
+          "label": "A类"
+        },
+        {
+          "class": "C",
+          "code": "019501",
+          "name": "博道明远混合C",
+          "label": "C类"
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "025103",
+      "name": "博道惠泓价值成长混合",
+      "shortName": "惠泓价值成长混合",
+      "aliases": [
+        "博道惠泓价值成长混合",
+        "惠泓价值成长混合",
+        "博道惠泓价值成长",
+        "惠泓价值成长"
+      ],
+      "defaultShare": "",
+      "shares": [
+        {
+          "class": "",
+          "code": "025103",
+          "name": "博道惠泓价值成长混合",
+          "label": ""
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "025874",
+      "name": "博道盛享品质成长混合",
+      "shortName": "盛享品质成长混合",
+      "aliases": [
+        "博道盛享品质成长混合",
+        "盛享品质成长混合",
+        "博道盛享品质成长",
+        "盛享品质成长"
+      ],
+      "defaultShare": "",
+      "shares": [
+        {
+          "class": "",
+          "code": "025874",
+          "name": "博道盛享品质成长混合",
+          "label": ""
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "010755",
+      "name": "博道睿见一年持有期混合",
+      "shortName": "睿见一年持有期混合",
+      "aliases": [
+        "博道睿见一年持有期混合",
+        "睿见一年持有期混合",
+        "博道睿见一年持有期",
+        "博道睿见一年",
+        "睿见一年持有期",
+        "睿见一年"
+      ],
+      "defaultShare": "",
+      "shares": [
+        {
+          "class": "",
+          "code": "010755",
+          "name": "博道睿见一年持有期混合",
+          "label": ""
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "027004",
+      "name": "博道衍和债券",
+      "shortName": "衍和债券",
+      "aliases": [
+        "博道衍和债券",
+        "衍和债券",
+        "博道衍和"
+      ],
+      "defaultShare": "A",
+      "shares": [
+        {
+          "class": "A",
+          "code": "027004",
+          "name": "博道衍和债券A",
+          "label": "A类"
+        },
+        {
+          "class": "C",
+          "code": "027005",
+          "name": "博道衍和债券C",
+          "label": "C类"
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "023356",
+      "name": "博道和盈利率债",
+      "shortName": "和盈利率债",
+      "aliases": [
+        "博道和盈利率债",
+        "和盈利率债",
+        "博道和盈"
+      ],
+      "defaultShare": "A",
+      "shares": [
+        {
+          "class": "A",
+          "code": "023356",
+          "name": "博道和盈利率债A",
+          "label": "A类"
+        },
+        {
+          "class": "C",
+          "code": "023357",
+          "name": "博道和盈利率债C",
+          "label": "C类"
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "017134",
+      "name": "博道和祥多元稳健债券",
+      "shortName": "和祥多元稳健债券",
+      "aliases": [
+        "博道和祥多元稳健债券",
+        "和祥多元稳健债券",
+        "博道和祥多元稳健",
+        "和祥多元稳健"
+      ],
+      "defaultShare": "A",
+      "shares": [
+        {
+          "class": "A",
+          "code": "017134",
+          "name": "博道和祥多元稳健债券A",
+          "label": "A类"
+        },
+        {
+          "class": "C",
+          "code": "017135",
+          "name": "博道和祥多元稳健债券C",
+          "label": "C类"
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "021323",
+      "name": "博道和裕多元稳健30天持有期债券",
+      "shortName": "和裕多元稳健30天持有期债券",
+      "aliases": [
+        "博道和裕多元稳健30天持有期债券",
+        "和裕多元稳健30天持有期债券",
+        "博道和裕多元稳健30天持有期",
+        "博道和裕多元稳健30天",
+        "和裕多元稳健30天持有期",
+        "和裕多元稳健30天"
+      ],
+      "defaultShare": "A",
+      "shares": [
+        {
+          "class": "A",
+          "code": "021323",
+          "name": "博道和裕多元稳健30天持有期债券A",
+          "label": "A类"
+        },
+        {
+          "class": "C",
+          "code": "021324",
+          "name": "博道和裕多元稳健30天持有期债券C",
+          "label": "C类"
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    },
+    {
+      "id": "029591",
+      "name": "博道恒利63个月封闭式债券",
+      "shortName": "恒利63个月封闭式债券",
+      "aliases": [
+        "博道恒利63个月封闭式债券",
+        "恒利63个月封闭式债券",
+        "博道恒利63个月封闭式",
+        "恒利63个月封闭式"
+      ],
+      "defaultShare": "",
+      "shares": [
+        {
+          "class": "",
+          "code": "029591",
+          "name": "博道恒利63个月封闭式债券",
+          "label": ""
+        }
+      ],
+      "platformName": "",
+      "note": ""
+    }
+  ]
+}

@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>雨夜便利店 · 小猫在等</title>
+<style>
+*{ box-sizing:border-box; }
+html,body{ margin:0; padding:0; }
+body{
+  background:#0A0E15; color:#E8EDF4;
+  font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  font-size:14px; line-height:1.6; -webkit-font-smoothing:antialiased;
+}
+.page{ max-width:940px; margin:0 auto; padding:34px 26px 60px; }
+
+.head{ margin-bottom:18px; }
+.head .tag{
+  display:inline-block; margin-bottom:10px; padding:3px 11px;
+  background:rgba(255,217,160,.12); color:#FFD9A0; border:1px solid rgba(255,217,160,.28);
+  border-radius:999px; font-size:12px; font-weight:600; letter-spacing:.02em;
+}
+.head h1{ margin:0 0 8px; font-size:22px; font-weight:700; letter-spacing:.01em; }
+.head p{ margin:0; color:#93A0B4; font-size:13.5px; max-width:760px; }
+
+.stage{
+  position:relative; border-radius:16px; overflow:hidden;
+  background:#070B14; border:1px solid rgba(255,255,255,.09);
+  box-shadow:0 30px 70px -40px rgba(0,0,0,.9);
+}
+.canvas-wrap{ position:relative; width:100%; aspect-ratio:520/320; }
+.canvas-wrap canvas{ position:absolute; inset:0; width:100%; height:100%; display:block; }
+#rain{ pointer-events:none; }
+
+.bar{
+  display:flex; align-items:center; gap:12px; padding:12px 18px;
+  border-top:1px solid rgba(255,255,255,.08); background:rgba(255,255,255,.02);
+  font-size:13px; color:#93A0B4;
+}
+.bar b{ color:#E8EDF4; font-weight:600; }
+.bar .sp{ flex:1; }
+.bar .dot{
+  width:8px; height:8px; border-radius:50%; background:#FFD9A0;
+  box-shadow:0 0 0 0 rgba(255,217,160,.6); animation:pulse 1.6s ease-out infinite;
+}
+@keyframes pulse{
+  0%{ box-shadow:0 0 0 0 rgba(255,217,160,.55); }
+  100%{ box-shadow:0 0 0 9px rgba(255,217,160,0); }
+}
+.toggle{ display:flex; align-items:center; gap:7px; cursor:pointer; color:#C3CDDA; }
+.toggle input{ width:15px; height:15px; accent-color:#FFD9A0; }
+
+.err{
+  position:absolute; inset:14px; padding:14px; border-radius:10px;
+  background:rgba(120,20,20,.9); border:1px solid #F09595; color:#FFE4E4;
+  font-size:12.5px; font-family:ui-monospace,monospace; white-space:pre-wrap;
+  display:none; overflow:auto; z-index:5;
+}
+
+.notes{ margin-top:20px; display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; }
+.note{
+  padding:14px 16px; border-radius:12px;
+  background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.07);
+}
+.note h3{ margin:0 0 6px; font-size:12.5px; font-weight:700; color:#FFD9A0; }
+.note p{ margin:0; font-size:12.5px; color:#93A0B4; }
+.sw{ display:flex; gap:6px; margin-top:8px; }
+.sw i{ width:20px; height:20px; border-radius:5px; border:1px solid rgba(255,255,255,.2); }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="head">
+    <span class="tag">等待场景 · 独立演示</span>
+    <h1>雨夜便利店 · 小猫在等</h1>
+    <p>打开博道电商平台后等待的那一刻：外面的雨和夜是冷的，店里透出来的光是暖的，小猫站在湿沥青上等结果。
+       Three.js 真 3D，三渲二描边，地面倒影是镜像相机实时渲染出来的。</p>
+  </div>
+
+  <div class="stage">
+    <div class="canvas-wrap">
+      <canvas id="c" width="520" height="320"></canvas>
+      <canvas id="rain" width="520" height="320"></canvas>
+      <div class="err" id="err"></div>
+    </div>
+    <div class="bar">
+      <span class="dot"></span><b id="say">小猫在雨里等结果…</b>
+      <span class="sp"></span>
+      <span id="meta">渲染中…</span>
+      <label class="toggle"><input type="checkbox" id="rainOn" checked> 雨</label>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div class="note">
+      <h3>猫的配色（从分件实测）</h3>
+      <p>描边棕是这只猫的识别色，用错就不像了。</p>
+      <div class="sw">
+        <i style="background:#FFFFFF" title="身体白"></i>
+        <i style="background:#603020" title="描边棕"></i>
+        <i style="background:#534D48" title="耳/尾灰"></i>
+        <i style="background:#ED8975" title="围兜/腮红"></i>
+        <i style="background:#3664AA" title="眼睛蓝"></i>
+      </div>
+    </div>
+    <div class="note">
+      <h3>冷暖对比</h3>
+      <p>室外冷蓝（月光 + 环境光）对店内暖黄（主灯 + 外溢聚光）。猫正面被湿地面反上来的暖光补亮，否则面向镜头时是一块灰。</p>
+    </div>
+    <div class="note">
+      <h3>微缩感从哪来</h3>
+      <p>FOV 21° 的长焦 + 13m 外的远机位。透视被压平，所以像摆在桌上的模型，而不是站在街上。</p>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from './vendor/three.module.min.js';
+import { buildScene, makeMirrorCamera, mirrorMatrix, SPEC } from './scene.js';
+
+const errBox = document.getElementById('err');
+function fail(e){
+  errBox.style.display = 'block';
+  errBox.textContent = '渲染失败：\n' + (e && e.stack ? e.stack : e);
+  console.error(e);
+}
+window.addEventListener('error', ev => fail(ev.error || ev.message));
+
+try {
+  const W = SPEC.W, H = SPEC.H;
+  const canvas = document.getElementById('c');
+  const metaEl = document.getElementById('meta');
+
+  /* ---------- 渲染器 ---------- */
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, preserveDrawingBuffer: true });
+  const pr = Math.min(window.devicePixelRatio || 1, 2);
+  renderer.setPixelRatio(pr);
+  renderer.setSize(W, H, false);
+  /* 三渲二不要色调映射：色块要干净，ACES 会把颜色洗灰 */
+  renderer.toneMapping = THREE.NoToneMapping;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.setClearColor(0x070B14, 1);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  const built = buildScene(THREE, {
+    makeCanvas: (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; },
+    H: H
+  });
+  const { scene, camera, groundMat } = built;
+
+  /* ---------- 湿地面反射：镜像相机渲染到贴图 ---------- */
+  const rt = new THREE.WebGLRenderTarget(Math.round(W * pr), Math.round(H * pr));
+  const vcam = makeMirrorCamera(THREE, camera, 0);
+  groundMat.uniforms.tReflect.value = rt.texture;
+  groundMat.uniforms.uTexMatrix.value.copy(mirrorMatrix(THREE, vcam));
+
+  function renderMirror(){
+    /* 反射里不要地面自己（会挡住镜像相机）和描边（倒影里线会太乱） */
+    const hidden = [];
+    scene.traverse(o => {
+      if ((o.userData.noMirror || o.userData.isOutline) && o.visible){ o.visible = false; hidden.push(o); }
+    });
+    renderer.setRenderTarget(rt);
+    renderer.clear();
+    renderer.render(scene, vcam);
+    renderer.setRenderTarget(null);
+    hidden.forEach(o => { o.visible = true; });
+  }
+
+  let renderCount = 0;
+  function render(){
+    const t0 = performance.now();
+    renderMirror();
+    renderer.render(scene, camera);
+    renderCount++;
+    return performance.now() - t0;
+  }
+
+  const firstMs = render();
+
+  let tris = 0, meshes = 0;
+  scene.traverse(o => {
+    if (!o.isMesh) return;
+    meshes++;
+    const g = o.geometry;
+    tris += Math.floor((g.index ? g.index.count : g.attributes.position.count) / 3);
+  });
+  metaEl.textContent = tris.toLocaleString() + ' 面 · 首次 ' + firstMs.toFixed(0) + ' ms';
+
+  /* ---------- 雨丝：屏幕空间叠加，只在可见时跑 ---------- */
+  const rainCv = document.getElementById('rain');
+  const rg = rainCv.getContext('2d');
+  const rainOn = document.getElementById('rainOn');
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let seed = 90210;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const drops = [];
+  for (let i = 0; i < 96; i++){
+    drops.push({
+      x: rnd() * (W + 80) - 40,
+      y0: rnd() * (H + 60),
+      len: 7 + rnd() * 13,
+      sp: 190 + rnd() * 220,
+      a: 0.034 + rnd() * 0.075
+    });
+  }
+
+  function drawRain(t){
+    rg.clearRect(0, 0, W, H);
+    rg.lineCap = 'round';
+    for (const d of drops){
+      const y = reduce ? d.y0 % (H + 60) : (d.y0 + t * d.sp / 1000) % (H + 60);
+      rg.strokeStyle = 'rgba(168,196,236,' + d.a.toFixed(3) + ')';
+      rg.lineWidth = 1;
+      rg.beginPath();
+      rg.moveTo(d.x, y - 60);
+      rg.lineTo(d.x - d.len * 0.15, y - 60 + d.len);
+      rg.stroke();
+    }
+  }
+
+  let raf = 0;
+  function loop(now){
+    if (!rainOn.checked){ rg.clearRect(0, 0, W, H); raf = 0; return; }
+    drawRain(now);
+    raf = requestAnimationFrame(loop);
+  }
+  function startRain(){
+    if (reduce){ drawRain(0); return; }
+    if (!raf) raf = requestAnimationFrame(loop);
+  }
+  rainOn.addEventListener('change', () => { if (rainOn.checked) startRain(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden){ cancelAnimationFrame(raf); raf = 0; }
+    else if (rainOn.checked) startRain();
+  });
+  startRain();
+
+} catch (e){
+  fail(e);
+}
+</script>
+</body>
+</html>

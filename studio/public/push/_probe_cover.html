@@ -1,0 +1,25 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="/push/push.css?v=86">
+<style>html,body{margin:0;padding:0;background:#e9eef5}.push-page{width:1080px;margin:0 auto}</style>
+</head><body>
+<div id="host" class="push-page"></div>
+<script src="/vendor/echarts.min.js"></script>
+<script src="/push/tpl.js?v=35"></script>
+<script src="/push/render.js?v=56"></script>
+<script>
+fetch('/api/push/doc?id=pd-main').then(function(r){return r.json();}).then(function(j){
+  var doc = j.doc;
+  var host = document.getElementById('host');
+  try {
+    window.PushRender.renderPage(host, doc, { editing: false });
+  } catch (e) { document.title = 'ERR ' + e.message; }
+  var first = host.querySelector('.push-floor');
+  var info = first ? (first.getAttribute('data-fstype') + '|' + first.getAttribute('data-pad') + '|' + first.className) : 'none';
+  var t = document.createElement('div');
+  t.style.cssText = 'position:fixed;left:0;top:0;z-index:99;background:#000;color:#0f0;font:12px monospace;padding:4px';
+  t.textContent = info;
+  document.body.appendChild(t);
+}).catch(function(e){ document.title = 'ERR ' + e.message; });
+</script>
+</body></html>

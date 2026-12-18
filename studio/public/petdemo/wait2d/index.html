@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>等待画面 · 2D 版</title>
+<link rel="stylesheet" href="wait2d.css">
+<style>
+*{ box-sizing:border-box; }
+html,body{ margin:0; padding:0; }
+body{
+  min-height:100vh;
+  background:radial-gradient(1200px 700px at 50% 0%, #F6F1E9 0%, #EAE3D8 100%);
+  color:#5E4128;
+  font-family:"Yuanti SC","YouYuan","PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  font-size:14px; line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+.page{ max-width:700px; margin:0 auto; padding:38px 22px 64px; }
+.head{ margin:0 0 20px; }
+.head .tag{
+  display:inline-block; margin-bottom:10px; padding:3px 12px;
+  background:rgba(130,176,223,.16); color:#4E7CA8;
+  border:1px solid rgba(130,176,223,.34);
+  border-radius:999px; font-size:12px; font-weight:700;
+}
+.head h1{ margin:0 0 8px; font-size:22px; font-weight:700; }
+.head p{ margin:0; color:#8C7A68; font-size:13.5px; }
+
+.slot{ display:flex; justify-content:center; }
+
+.ctl{
+  display:flex; flex-wrap:wrap; align-items:center; gap:8px;
+  margin:18px 0 0; padding:12px 14px;
+  background:rgba(255,255,255,.55);
+  border:1px solid #E7DDCF; border-radius:14px;
+  font-size:13px; color:#8C7A68;
+}
+.ctl b{ color:#5E4128; font-weight:700; margin-right:2px; }
+.ctl .sp{ flex:1; }
+.ctl button{
+  font:inherit; font-weight:700; color:#5E4128;
+  padding:6px 13px; border-radius:999px;
+  border:1px solid #E2D6C4; background:#FFFDF9;
+  cursor:pointer; transition:background-color .15s ease, border-color .15s ease;
+}
+.ctl button:hover{ background:#F6F0E6; border-color:#D6C6AF; }
+.ctl button.on{ background:#E1EAF3; border-color:#A9CBEA; }
+
+.notes{ margin-top:18px; display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; }
+.note{ padding:14px 16px; border-radius:14px; background:rgba(255,255,255,.55); border:1px solid #E7DDCF; }
+.note h3{ margin:0 0 6px; font-size:12.5px; font-weight:700; color:#4E7CA8; }
+.note p{ margin:0; font-size:12.5px; color:#8C7A68; }
+.sw{ display:flex; gap:6px; margin-top:8px; }
+.sw i{ width:20px; height:20px; border-radius:6px; border:1px solid rgba(94,65,40,.18); }
+a{ color:#4E7CA8; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="head">
+    <span class="tag">等待场景 · 2D 版</span>
+    <h1>小猫睡醒了，就好了</h1>
+    <p>打开博道电商平台后等待的那一刻。主场景是趴在台面上睡着的猫，下面四格是它醒来的过程：
+       熟睡中 → 慢慢醒来 → 伸个懒腰 → 醒啦。全部用原画，没有重绘。</p>
+  </div>
+
+  <div class="slot" id="slot"></div>
+
+  <div class="ctl">
+    <b>演示</b>
+    <button id="replay">重播</button>
+    <button data-stage="0">熟睡中</button>
+    <button data-stage="1">慢慢醒来</button>
+    <button data-stage="2">伸个懒腰</button>
+    <button data-stage="3">醒啦</button>
+    <span class="sp"></span>
+    <span id="readout">进度 0%</span>
+  </div>
+
+  <div class="notes">
+    <div class="note">
+      <h3>配色取自原画</h3>
+      <p>底色、标签蓝、文字棕、z 的蓝都是从图里取样的，不是另配的一套。</p>
+      <div class="sw">
+        <i style="background:#FDFAF5" title="底色"></i>
+        <i style="background:#EFE8DF" title="卡片边框"></i>
+        <i style="background:#E1EAF3" title="标签蓝"></i>
+        <i style="background:#82B0DF" title="z 蓝"></i>
+        <i style="background:#FFD993" title="黄色标记"></i>
+        <i style="background:#5E4128" title="文字棕"></i>
+      </div>
+    </div>
+    <div class="note">
+      <h3>四格怎么用</h3>
+      <p>原图四格宽窄不一（358~373px），裁剪时按各自边框取，再统一补到 372px 宽，
+         所以四格在页面上等宽等高；补的是底色，和页面融在一起看不出来。</p>
+    </div>
+    <div class="note">
+      <h3>接进真实加载</h3>
+      <p>把 <code>auto</code> 关掉，用 <code>setProgress(0~1)</code> 跟着真实进度走；
+         阶段按 0 / 0.36 / 0.64 / 0.90 切换。</p>
+    </div>
+  </div>
+
+  <p style="margin-top:18px;font-size:12.5px;color:#A39280">
+    3D 街道版还在：<a href="../index.html">雨夜便利店</a>
+  </p>
+</div>
+
+<script src="wait2d.js"></script>
+<script>
+const slot = document.getElementById('slot');
+const readout = document.getElementById('readout');
+const btns = [...document.querySelectorAll('[data-stage]')];
+
+const q = new URLSearchParams(location.search);
+const pinned = q.has('stage') || q.has('p');
+const w = Wait2D.mount(slot, { duration: 9000, static: pinned });
+
+function sync(){
+  readout.textContent = '进度 ' + Math.round(w.progress * 100) + '%';
+  btns.forEach((b, i) => b.classList.toggle('on', i === w.stage));
+}
+const tick = () => { sync(); requestAnimationFrame(tick); };
+tick();
+
+document.getElementById('replay').addEventListener('click', () => w.start());
+btns.forEach((b, i) => b.addEventListener('click', () => {
+  w.stop();
+  w.setStage(i);
+  if (i === 3) w.setProgress(1);
+}));
+
+/* ?stage=0~3 或 ?p=0~1 可以直接停在某个状态，方便截图和检查（同时关掉动效，状态是确定的） */
+if (pinned){
+  w.stop();
+  if (q.has('stage')){
+    const i = Math.max(0, Math.min(3, parseInt(q.get('stage'), 10) || 0));
+    w.setStage(i);
+    if (i === 3) w.setProgress(1);
+  }
+  if (q.has('p')) w.setProgress(parseFloat(q.get('p')));
+} else {
+  w.start();
+}
+</script>
+</body>
+</html>
