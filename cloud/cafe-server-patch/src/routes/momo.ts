@@ -61,7 +61,16 @@ function bearer(req: Request) {
 }
 
 async function requireMember(req: Request, res: Response, next: NextFunction) {
-  const id = await momoRepo.resolveSession(bearer(req));
+  let id: any = null;
+  try {
+    id = await momoRepo.resolveSession(bearer(req));
+  } catch (error) {
+    console.error("[momo] resolveSession failed", error);
+    const detail = `${(error as any)?.code || ""} ${(error as any)?.name || ""} ${(error as any)?.message || ""}`;
+    const badKey = /OTSAuthFailed|InvalidAccessKey|SignatureDoesNotMatch|OTSAccessKey/i.test(detail);
+    res.status(503).json({ error: badKey ? "阿里云访问密钥已失效，请点登录页的「重新填写阿里云密钥」。" : "云端暂时不可用，请稍后重试。" });
+    return;
+  }
   if (!id) { res.status(401).json({ error: "登录已过期，请重新登录" });return; }
   (res.locals as any).memberId = id;next();
 }

@@ -49,4 +49,4 @@ function Add-MomoRoute([string]$path) {
 
 Add-MomoRoute (Join-Path $sourceRoot 'index.ts')
 Add-MomoRoute (Join-Path $sourceRoot 'desktop-entry.ts')
-Write-Host "MomoPet messaging and community patch was merged. Backup: $backupRoot"
+Write-Host "博道咪 messaging and community patch was merged. Backup: $backupRoot"

@@ -76,7 +76,7 @@ $window=Field 'launcherPanel'
 Render 'launcher-signed-in' 384 354
 $label=(Field 'launcherAccountButton').Content.Children[1].Text
 if(!$label.Contains('预览用户')){throw 'Global identity did not refresh'}
-$expected=@(@('工作记录','中转袋','合规审核'),@('AI 口袋','AI 应用','资源中心'),@('大盘盯盘','Wind AI'),@('AI 社区','Momo 邮局'),@('健康陪伴','小猫衣橱','桌宠设置'))
+$expected=@(@('工作记录','中转袋','合规审核'),@('AI 口袋','AI 应用','资源中心'),@('大盘盯盘','Wind AI'),@('AI 社区','博道咪邮局'),@('健康陪伴','小猫衣橱','桌宠设置'))
 $seen=@()
 for($index=0;$index -lt 5;$index++){
     $tab=(Field 'launcherCategoryButtons')[$index]

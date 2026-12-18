@@ -5,15 +5,17 @@ app = files.BuildPath(folder, "MomoPet.exe")
 shell.CurrentDirectory = folder
 
 ' 更新开发期间，优先启动最新构建；旧的 MomoPet.exe 若正在运行则不强制关闭。
-preferred = files.BuildPath(folder, "MomoPet.next-0909-142921.exe")
-If files.FileExists(preferred) Then app = preferred
-
-' 编译产物采用 MomoPet.next-时间.exe，入口始终选择最后生成的一份。
+' 入口始终选择最后生成的一份：同时识别 MomoPet.next-* 与新命名的 博道咪.next-* / 博道咪.exe。
 latestTime = #1/1/1900#
 If files.FileExists(app) Then latestTime = files.GetFile(app).DateLastModified
+Set stableEntry = files.BuildPath(folder, "博道咪.exe")
+If files.FileExists(stableEntry) And files.GetFile(stableEntry).DateLastModified > latestTime Then
+    app = stableEntry
+    latestTime = files.GetFile(stableEntry).DateLastModified
+End If
 For Each candidate In files.GetFolder(folder).Files
     lowerName = LCase(candidate.Name)
-    If (Left(lowerName, Len("momopet.next-")) = "momopet.next-" Or lowerName = "momopet.next.exe") And LCase(files.GetExtensionName(candidate.Name)) = "exe" Then
+    If (Left(lowerName, Len("momopet.next-")) = "momopet.next-" Or lowerName = "momopet.next.exe" Or Left(lowerName, Len("博道咪.next-")) = "博道咪.next-") And LCase(files.GetExtensionName(candidate.Name)) = "exe" Then
         If candidate.DateLastModified > latestTime Then
             app = candidate.Path
             latestTime = candidate.DateLastModified

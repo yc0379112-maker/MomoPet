@@ -66,3 +66,52 @@ if(Test-Path -LiteralPath ($prepared.Paths[0])){throw 'Temporary archive was not
 $safe=$type.GetMethod('SafeAttachmentName',$staticFlags).Invoke($null,[object[]]@('Original Name 2026.xlsx'))
 if($safe -ne 'Original Name 2026.xlsx'){throw 'Valid original filename was changed'}
 Write-Output 'PASS: routed file paste, normal text paste, private/group validation, busy guard, folder ZIP hierarchy and original filename preservation. No clipboard changed, files uploaded or windows shown.'
+
+# Reproduce Word/WPS-style write handles without opening user documents.
+$openDocument=Join-Path $env:MOMOPET_DATA_DIR 'Open Document.docx'
+[IO.File]::WriteAllText($openDocument,'saved document contents')
+$editor=[IO.FileStream]::new($openDocument,[IO.FileMode]::Open,[IO.FileAccess]::ReadWrite,[IO.FileShare]::Read)
+try {
+    $oldReaderFailed=$false
+    try {$oldReader=[IO.File]::OpenRead($openDocument);$oldReader.Dispose()}catch{$oldReaderFailed=$true}
+    if(!$oldReaderFailed){throw 'The fixture did not reproduce the original exclusive-reader bug'}
+    $openInputs=New-Object 'System.Collections.Generic.List[string]';$openInputs.Add($openDocument)
+    $openArgs=[object[]]::new(1);$openArgs[0]=$openInputs.PSObject.BaseObject
+    $snapshot=$type.GetMethod('PrepareMomoUpload',$staticFlags).Invoke($null,$openArgs)
+    if([IO.File]::ReadAllText($snapshot.Paths[0]) -ne 'saved document contents'){throw 'Open document snapshot lost content'}
+    if([IO.Path]::GetFileName($snapshot.Paths[0]) -ne 'Open Document.docx'){throw 'Snapshot changed original filename'}
+    $editor.Position=0;$replacement=[Text.Encoding]::UTF8.GetBytes('edited after snapshot!!');$editor.Write($replacement,0,$replacement.Length);$editor.Flush()
+    if([IO.File]::ReadAllText($snapshot.Paths[0]) -ne 'saved document contents'){throw 'Later editing changed the pending upload'}
+    $cleanupArgs[0]=$snapshot.TemporaryFiles.PSObject.BaseObject
+    $type.GetMethod('CleanupMomoTemporaryFiles',$staticFlags).Invoke($null,$cleanupArgs)|Out-Null
+    if(!(Test-Path -LiteralPath $openDocument)){throw 'Cleanup removed the original document'}
+} finally {$editor.Dispose()}
+Write-Output 'PASS: an open writable document uploads from a stable copy with its original name; editing and original files are unaffected.'
+
+$lockFile=Join-Path $folder '~$Office.docx';[IO.File]::WriteAllText($lockFile,'office lock')
+$locked=[IO.FileStream]::new($lockFile,[IO.FileMode]::Open,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
+$inside=[IO.FileStream]::new((Join-Path $nested 'content.txt'),[IO.FileMode]::Open,[IO.FileAccess]::ReadWrite,[IO.FileShare]::Read)
+try {
+    $prepared=$type.GetMethod('PrepareMomoUpload',$staticFlags).Invoke($null,$prepareArgs)
+    $archive=[IO.Compression.ZipFile]::OpenRead($prepared.Paths[0])
+    try{if(@($archive.Entries | Where-Object {$_.FullName -like '*~$*'}).Count){throw 'Office lock files should not be sent'}
+        $entry=$archive.GetEntry('nested/content.txt');$reader=[IO.StreamReader]::new($entry.Open());try{if($reader.ReadToEnd() -ne 'nested file'){throw 'Open file in folder was not archived correctly'}}finally{$reader.Dispose()}
+    }finally{$archive.Dispose()}
+    $cleanupArgs[0]=$prepared.TemporaryFiles.PSObject.BaseObject;$type.GetMethod('CleanupMomoTemporaryFiles',$staticFlags).Invoke($null,$cleanupArgs)|Out-Null
+}finally{$locked.Dispose();$inside.Dispose()}
+Write-Output 'PASS: folders containing open documents can be prepared, while Office lock files are omitted.'
+
+$composer=$type.GetMethod('BuildMomoComposer',$flags).Invoke($controller,@())
+$window.Content=$composer
+$composer.Measure([Windows.Size]::new(620,260));$composer.Arrange([Windows.Rect]::new(0,0,620,260));$composer.UpdateLayout()
+$editorBox=Field 'messengerInput'
+if(!$editorBox.AcceptsReturn -or $editorBox.TextWrapping -ne 'Wrap' -or $editorBox.Height -lt 80){throw 'Mail editor must support a visible multiline draft'}
+$editorBox.Text="First line`r`nSecond line"
+if($editorBox.Text.Replace("`r`n","`n") -ne "First line`nSecond line"){throw 'Text editor did not preserve a multiline draft'}
+Write-Output 'PASS: the composer accepts Return, wraps long lines and retains multiline drafts.'
+$composer.UpdateLayout()
+$bitmap=[Windows.Media.Imaging.RenderTargetBitmap]::new(620,260,96,96,[Windows.Media.PixelFormats]::Pbgra32);$bitmap.Render($composer)
+$encoder=[Windows.Media.Imaging.PngBitmapEncoder]::new();$encoder.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($bitmap))
+$preview=Join-Path (Split-Path $PSScriptRoot -Parent) 'test-output\mail-composer.png'
+$stream=[IO.File]::Create($preview);try{$encoder.Save($stream)}finally{$stream.Dispose()}
+Write-Output $preview

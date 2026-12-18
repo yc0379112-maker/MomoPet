@@ -128,6 +128,81 @@ static class EmbeddedRuntime
         return relativePath.Replace('\\', '.');
     }
 
+    // 博道电商工作台（retention-studio）：体积接近 90MB，采用惰性释放，
+    // 只在用户点开该模块时执行，不参与 Initialize 的完整性校验，
+    // 避免大文件解压失败连带影响 OCR、Node 与技能库。
+    const string studioFileName = "retention-studio.exe";
+
+    public static string EnsureRetentionStudio()
+    {
+        if (String.IsNullOrWhiteSpace(appDir)) throw new InvalidOperationException("运行组件尚未初始化");
+        string target = Path.Combine(appDir, studioFileName);
+        string versionPath = target + ".ver";
+        string stamp = File.GetLastWriteTimeUtc(asm.Location).Ticks.ToString();
+        string oldStamp = null;
+        try { oldStamp = File.ReadAllText(versionPath).Trim(); } catch { }
+        if (File.Exists(target) && oldStamp == stamp) return target;
+
+        using (Stream source = asm.GetManifestResourceStream(ResourceName(studioFileName) + ".gz"))
+        {
+            if (source == null) throw new FileNotFoundException("缺少嵌入资源：" + studioFileName);
+            string temp = target + ".tmp";
+            using (var gzip = new GZipStream(source, CompressionMode.Decompress))
+            using (Stream targetFile = File.Create(temp)) { gzip.CopyTo(targetFile); }
+            try
+            {
+                if (File.Exists(target)) File.Delete(target);
+                File.Move(temp, target);
+            }
+            catch
+            {
+                // 旧版本仍在运行、文件被占用：保留旧副本继续用，下次启动再替换。
+                try { if (File.Exists(temp)) File.Delete(temp); } catch { }
+                if (File.Exists(target)) return target;
+                throw;
+            }
+        }
+        try { File.WriteAllText(versionPath, stamp); } catch { }
+        return target;
+    }
+
+    // 桌宠的账号后端（Node + 表格存储 + OSS）约 6.6MB，同样采用惰性释放：
+    // 只在真正需要连账号服务时解压，失败也不牵连 OCR、Node 与技能库的完整性校验。
+    const string momoBackendFileName = "momo-server.cjs";
+
+    public static string EnsureMomoBackend()
+    {
+        if (String.IsNullOrWhiteSpace(appDir)) throw new InvalidOperationException("运行组件尚未初始化");
+        string target = Path.Combine(appDir, momoBackendFileName);
+        string versionPath = target + ".ver";
+        string stamp = File.GetLastWriteTimeUtc(asm.Location).Ticks.ToString();
+        string oldStamp = null;
+        try { oldStamp = File.ReadAllText(versionPath).Trim(); } catch { }
+        if (File.Exists(target) && oldStamp == stamp) return target;
+
+        using (Stream source = asm.GetManifestResourceStream(ResourceName(momoBackendFileName) + ".gz"))
+        {
+            if (source == null) throw new FileNotFoundException("缺少嵌入资源：" + momoBackendFileName);
+            string temp = target + ".tmp";
+            using (var gzip = new GZipStream(source, CompressionMode.Decompress))
+            using (Stream targetFile = File.Create(temp)) { gzip.CopyTo(targetFile); }
+            try
+            {
+                if (File.Exists(target)) File.Delete(target);
+                File.Move(temp, target);
+            }
+            catch
+            {
+                // 旧版本仍在运行、文件被占用：保留旧副本继续用，下次启动再替换。
+                try { if (File.Exists(temp)) File.Delete(temp); } catch { }
+                if (File.Exists(target)) return target;
+                throw;
+            }
+        }
+        try { File.WriteAllText(versionPath, stamp); } catch { }
+        return target;
+    }
+
     // 取出便携版 Node：优先用 exe 同目录（开发机可放一份），其次用已释放的副本，
     // 都没有才回退到系统 PATH 里的 node。
     public static string ResolveNode(string root)

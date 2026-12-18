@@ -1,30 +1,31 @@
 {
-  "version": 1,
+  "version": 2,
   "skills": {
     "intraday_abnormal_move_alert_skill": {
       "source": "Wind-Information-Co-Ltd/wind-skills",
       "sourceType": "github",
       "skillPath": "skills/intraday_abnormal_move_alert_skill/SKILL.md",
-      "computedHash": "3e85286dbb774828f62d5a353cb46c88ccfbc34c0efd39169c70f9022eb1e9a3"
+      "computedHash": "e2e2e5682228a88ba48b7e5054b28a5a4d9eac2eb58bcf530b430fc4c78883ba"
     },
     "wind-alice": {
       "source": "https://gitee.com/wind_info/wind-skills.git",
       "sourceUrl": "https://gitee.com/wind_info/wind-skills.git",
       "sourceType": "git",
       "skillPath": "skills/wind-alice/SKILL.md",
-      "computedHash": "a81a5dcc4d198ff15469b654b7ea0bc81b2896975fd9573b1f0197119a0c130d"
+      "computedHash": "9fd135e077f2bf1bf8c70db1ed4f615d691457536d8d14815bfdb0a70d39d397"
     },
     "wind-find-finance-skill": {
       "source": "Wind-Information-Co-Ltd/wind-skills",
       "sourceType": "github",
       "skillPath": "skills/wind-find-finance-skill/SKILL.md",
-      "computedHash": "7383fe90987f43240a27d93e8dc275f29887506938d3e5219894cb3f690d7781"
+      "computedHash": "b426ed9731649c0eda2a0a6cabc31781ac92e5722c5660972bb3b640320b4b67"
     },
     "wind-mcp-skill": {
-      "source": "Wind-Information-Co-Ltd/wind-skills",
+      "source": "Wind-Alice/AliceMarket",
+      "commit": "ab8fa4cfc7904fa28d2a7297cd293d192eda3b5e",
       "sourceType": "github",
       "skillPath": "skills/wind-mcp-skill/SKILL.md",
-      "computedHash": "df1e5ece768ab37e49a6e7e5703ed95fc119466cc262bb7bf044586e2af39975"
+      "computedHash": "6462fb9a38bc02912fec645474f3304a68313cb30a6bea35aee18479f548a838"
     }
   }
 }

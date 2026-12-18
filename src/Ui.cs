@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -28,27 +30,47 @@ namespace MomoPetApp
         public static readonly Color InnerColor = Color.FromRgb(248, 250, 252);     // 内嵌区
         public static readonly Color LineColor = Color.FromRgb(234, 236, 240);      // 发丝描边
 
-        public static readonly SolidColorBrush Ink = Freeze(16, 24, 40);
-        public static readonly SolidColorBrush SubInk = Freeze(102, 112, 133);
-        public static readonly SolidColorBrush Accent = Freeze(76, 109, 166);
-        public static readonly SolidColorBrush AccentDeep = Freeze(55, 80, 123);
-        public static readonly SolidColorBrush AccentSoft = Freeze(237, 242, 250);
-        public static readonly SolidColorBrush Paper = Freeze(248, 247, 245);
-        public static readonly SolidColorBrush PeachSoft = Freeze(251, 239, 230);
-        public static readonly SolidColorBrush Card = Freeze(255, 255, 255);
-        public static readonly SolidColorBrush Inner = Freeze(248, 250, 252);
-        public static readonly SolidColorBrush Line = Freeze(234, 236, 240);
-        public static readonly SolidColorBrush Green = Freeze(47, 163, 107);
-        public static readonly SolidColorBrush GreenSoft = Freeze(233, 246, 239);
-        public static readonly SolidColorBrush RedSoft = Freeze(253, 238, 238);
-        public static readonly SolidColorBrush Neutral = Freeze(242, 244, 247);
-        public static readonly SolidColorBrush Badge = Freeze(255, 59, 48);
+        public static readonly SolidColorBrush Ink = Brush(16, 24, 40);
+        public static readonly SolidColorBrush SubInk = Brush(102, 112, 133);
+        public static readonly SolidColorBrush Accent = Brush(76, 109, 166);
+        public static readonly SolidColorBrush AccentDeep = Brush(55, 80, 123);
+        public static readonly SolidColorBrush AccentSoft = Brush(237, 242, 250);
+        public static readonly SolidColorBrush Paper = Brush(248, 247, 245);
+        public static readonly SolidColorBrush PeachSoft = Brush(251, 239, 230);
+        public static readonly SolidColorBrush Card = Brush(255, 255, 255);
+        public static readonly SolidColorBrush Inner = Brush(248, 250, 252);
+        public static readonly SolidColorBrush Line = Brush(234, 236, 240);
+        public static readonly SolidColorBrush Green = Brush(47, 163, 107);
+        public static readonly SolidColorBrush GreenSoft = Brush(233, 246, 239);
+        public static readonly SolidColorBrush RedSoft = Brush(253, 238, 238);
+        public static readonly SolidColorBrush Neutral = Brush(242, 244, 247);
+        public static readonly SolidColorBrush Badge = Brush(255, 59, 48);
         // 行情涨跌（A 股惯例：涨红跌绿）
-        public static readonly SolidColorBrush Up = Freeze(224, 72, 77);
-        public static readonly SolidColorBrush UpSoft = Freeze(253, 238, 238);
-        public static readonly SolidColorBrush Down = Freeze(47, 163, 107);
-        public static readonly SolidColorBrush DownSoft = Freeze(233, 246, 239);
-        public static readonly SolidColorBrush InputLine = Freeze(208, 213, 221);
+        public static readonly SolidColorBrush Up = Brush(224, 72, 77);
+        public static readonly SolidColorBrush UpSoft = Brush(253, 238, 238);
+        public static readonly SolidColorBrush Down = Brush(47, 163, 107);
+        public static readonly SolidColorBrush DownSoft = Brush(233, 246, 239);
+        public static readonly SolidColorBrush InputLine = Brush(208, 213, 221);
+
+        // ---------- 界面皮肤（默认经典雾蓝；暖棕奶油为可选皮肤） ----------
+        public enum UiSkin { Classic = 0, Warm = 1 }
+
+        static UiSkin currentSkin = UiSkin.Classic;
+        static bool skinLoaded;
+        public static UiSkin CurrentSkin { get { return currentSkin; } }
+        public static event Action SkinChanged;
+
+        // 模板里必须写死色值的少数位置，换肤时同步重建。
+        static Color focusRingColor = Color.FromRgb(76, 109, 166);
+        static Color buttonShadeColor = Color.FromRgb(16, 24, 40);
+        static Color hoverOverlayColor = Color.FromArgb(10, 29, 29, 31);
+        static Color selectedOverlayColor = Color.FromArgb(36, 76, 109, 166);
+        static Color checkBorderColor = Color.FromRgb(199, 199, 204);
+        static Color toolTipBgColor = Color.FromArgb(240, 24, 34, 48);
+        static Color toolTipFgColor = Colors.White;
+        static Color viewerBorderColor = Color.FromRgb(233, 233, 238);
+
+        static readonly List<WeakReference> styledWindows = new List<WeakReference>();
 
         static readonly FontFamily UiFont = new FontFamily("Microsoft YaHei UI");
 
@@ -67,6 +89,239 @@ namespace MomoPetApp
             var brush = new SolidColorBrush(color);
             brush.Freeze();
             return brush;
+        }
+
+        // 皮肤画刷必须保持可变：换肤时原地修改 Color，所有引用会立即刷新。
+        static SolidColorBrush Brush(byte r, byte g, byte b)
+        {
+            return new SolidColorBrush(Color.FromRgb(r, g, b));
+        }
+
+        static void SetColor(SolidColorBrush brush, byte r, byte g, byte b)
+        {
+            Color color = Color.FromRgb(r, g, b);
+            if (brush.Color != color) brush.Color = color;
+        }
+
+        // Style / Trigger 的 Setter 在样式封存时会把 Freezable 值冻结。
+        // 共享调色刷绝不能直接放进 Setter，否则换肤时改动颜色会抛“只读”异常；
+        // 这里返回一份未冻结的副本，样式重建时会跟随新配色。
+        public static Brush CopyBrush(Brush brush)
+        {
+            var solid = brush as SolidColorBrush;
+            return solid == null ? brush : new SolidColorBrush(solid.Color);
+        }
+
+        static string Hex(Color color)
+        {
+            return "#" + color.R.ToString("X2") + color.G.ToString("X2") + color.B.ToString("X2");
+        }
+
+        static string HexA(Color color)
+        {
+            return "#" + color.A.ToString("X2") + color.R.ToString("X2") + color.G.ToString("X2") + color.B.ToString("X2");
+        }
+
+        // 启动时尽早调用：读取上次选择的皮肤，未选择过则保持经典。
+        public static void LoadSavedSkin()
+        {
+            if (skinLoaded) return;
+            skinLoaded = true;
+            UiSkin saved = UiSkin.Classic;
+            try
+            {
+                string path = Path.Combine(MomoPaths.DataDir(), "ui-skin.txt");
+                if (File.Exists(path) && File.ReadAllText(path).Trim().Equals("warm", StringComparison.OrdinalIgnoreCase)) saved = UiSkin.Warm;
+            }
+            catch { }
+            ApplyPalette(saved);
+        }
+
+        public static void SetSkin(UiSkin skin)
+        {
+            skinLoaded = true;
+            if (skin == currentSkin) { PersistSkin(skin); return; }
+            ApplyPalette(skin);
+            PersistSkin(skin);
+            RefreshStyledWindows();
+            if (SkinChanged != null) SkinChanged();
+        }
+
+        static void PersistSkin(UiSkin skin)
+        {
+            try
+            {
+                string dir = MomoPaths.DataDir();
+                Directory.CreateDirectory(dir);
+                string path = Path.Combine(dir, "ui-skin.txt");
+                File.WriteAllText(path, skin == UiSkin.Warm ? "warm" : "classic");
+            }
+            catch { }
+        }
+
+        static void ApplyPalette(UiSkin skin)
+        {
+            currentSkin = skin;
+            if (skin == UiSkin.Warm)
+            {
+                SetColor(Ink, 53, 44, 39);
+                SetColor(SubInk, 139, 128, 119);
+                SetColor(Accent, 156, 100, 68);
+                SetColor(AccentDeep, 126, 79, 53);
+                SetColor(AccentSoft, 245, 233, 220);
+                SetColor(Paper, 243, 232, 218);
+                SetColor(PeachSoft, 251, 239, 230);
+                SetColor(Card, 255, 253, 249);
+                SetColor(Inner, 248, 239, 227);
+                SetColor(Line, 231, 218, 202);
+                SetColor(Green, 78, 155, 114);
+                SetColor(GreenSoft, 234, 244, 236);
+                SetColor(RedSoft, 251, 237, 232);
+                SetColor(Neutral, 241, 231, 218);
+                SetColor(Badge, 214, 72, 62);
+                SetColor(Up, 212, 72, 62);
+                SetColor(UpSoft, 251, 234, 230);
+                SetColor(Down, 78, 155, 114);
+                SetColor(DownSoft, 234, 244, 236);
+                SetColor(InputLine, 220, 205, 188);
+
+                focusRingColor = Color.FromRgb(188, 124, 82);
+                buttonShadeColor = Color.FromRgb(42, 31, 24);
+                hoverOverlayColor = Color.FromArgb(18, 60, 44, 32);
+                selectedOverlayColor = Color.FromArgb(51, 156, 100, 68);
+                checkBorderColor = Color.FromRgb(220, 205, 188);
+                toolTipBgColor = Color.FromArgb(240, 36, 26, 20);
+                toolTipFgColor = Color.FromRgb(244, 237, 228);
+                viewerBorderColor = Color.FromRgb(231, 218, 202);
+            }
+            else
+            {
+                SetColor(Ink, 16, 24, 40);
+                SetColor(SubInk, 102, 112, 133);
+                SetColor(Accent, 76, 109, 166);
+                SetColor(AccentDeep, 55, 80, 123);
+                SetColor(AccentSoft, 237, 242, 250);
+                SetColor(Paper, 248, 247, 245);
+                SetColor(PeachSoft, 251, 239, 230);
+                SetColor(Card, 255, 255, 255);
+                SetColor(Inner, 248, 250, 252);
+                SetColor(Line, 234, 236, 240);
+                SetColor(Green, 47, 163, 107);
+                SetColor(GreenSoft, 233, 246, 239);
+                SetColor(RedSoft, 253, 238, 238);
+                SetColor(Neutral, 242, 244, 247);
+                SetColor(Badge, 255, 59, 48);
+                SetColor(Up, 224, 72, 77);
+                SetColor(UpSoft, 253, 238, 238);
+                SetColor(Down, 47, 163, 107);
+                SetColor(DownSoft, 233, 246, 239);
+                SetColor(InputLine, 208, 213, 221);
+
+                focusRingColor = Color.FromRgb(76, 109, 166);
+                buttonShadeColor = Color.FromRgb(16, 24, 40);
+                hoverOverlayColor = Color.FromArgb(10, 29, 29, 31);
+                selectedOverlayColor = Color.FromArgb(36, 76, 109, 166);
+                checkBorderColor = Color.FromRgb(199, 199, 204);
+                toolTipBgColor = Color.FromArgb(240, 24, 34, 48);
+                toolTipFgColor = Colors.White;
+                viewerBorderColor = Color.FromRgb(233, 233, 238);
+            }
+            ResetTemplates();
+        }
+
+        // 换肤后重建模板 / 样式，并刷新已经打开的窗口。
+        static void ResetTemplates()
+        {
+            buttonTemplate = null;
+            textBoxStyle = passwordBoxStyle = richTextBoxStyle = null;
+            listBoxStyle = listBoxItemStyle = comboBoxItemStyle = comboBoxStyle = null;
+            checkBoxStyle = datePickerStyle = toolTipStyle = scrollBarStyle = null;
+            EnsureTemplates();
+        }
+
+        static void Put(Window window, Type type, object value)
+        {
+            if (window == null || value == null) return;
+            window.Resources[type] = value;
+        }
+
+        static void RefreshStyledWindows()
+        {
+            for (int i = styledWindows.Count - 1; i >= 0; i--)
+            {
+                var window = styledWindows[i].Target as Window;
+                if (window == null) { styledWindows.RemoveAt(i); continue; }
+                try
+                {
+                    window.Foreground = Ink;
+                    if (!window.AllowsTransparency) window.Background = Paper;
+                    Put(window, typeof(TextBox), textBoxStyle);
+                    Put(window, typeof(PasswordBox), passwordBoxStyle);
+                    Put(window, typeof(RichTextBox), richTextBoxStyle);
+                    Put(window, typeof(ListBox), listBoxStyle);
+                    Put(window, typeof(ListBoxItem), listBoxItemStyle);
+                    Put(window, typeof(ComboBox), comboBoxStyle);
+                    Put(window, typeof(ComboBoxItem), comboBoxItemStyle);
+                    Put(window, typeof(CheckBox), checkBoxStyle);
+                    Put(window, typeof(DatePicker), datePickerStyle);
+                    Put(window, typeof(ToolTip), toolTipStyle);
+                    Put(window, typeof(ScrollBar), scrollBarStyle);
+                    if (window.IsLoaded) ApplyModernControls(window);
+                }
+                catch { }
+            }
+        }
+
+        // ---------- 右键皮肤菜单 ----------
+        public static MenuItem CreateSkinMenuItem()
+        {
+            return CreateSkinMenuItem("经典（雾蓝）", "暖棕奶油");
+        }
+
+        // 登录页的皮肤名称和其它窗口不同，单独传入文案，行为保持一致。
+        public static MenuItem CreateSkinMenuItem(string classicHeader, string warmHeader)
+        {
+            var root = new MenuItem { Header = "界面皮肤" };
+            var classic = new MenuItem { Header = classicHeader, IsCheckable = true, IsChecked = currentSkin == UiSkin.Classic };
+            var warm = new MenuItem { Header = warmHeader, IsCheckable = true, IsChecked = currentSkin == UiSkin.Warm };
+            classic.Click += delegate { SetSkin(UiSkin.Classic); };
+            warm.Click += delegate { SetSkin(UiSkin.Warm); };
+            root.Items.Add(classic);
+            root.Items.Add(warm);
+            root.SubmenuOpened += delegate
+            {
+                classic.IsChecked = currentSkin == UiSkin.Classic;
+                warm.IsChecked = currentSkin == UiSkin.Warm;
+            };
+            return root;
+        }
+
+        public static ContextMenu CreateSkinMenu()
+        {
+            return CreateSkinMenu("经典（雾蓝）", "暖棕奶油");
+        }
+
+        public static ContextMenu CreateSkinMenu(string classicHeader, string warmHeader)
+        {
+            var menu = new ContextMenu
+            {
+                Background = Card,
+                Foreground = Ink,
+                BorderBrush = Line,
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(4),
+                FontFamily = UiFont,
+                FontSize = 12.5,
+                SnapsToDevicePixels = true
+            };
+            menu.Items.Add(CreateSkinMenuItem(classicHeader, warmHeader));
+            return menu;
+        }
+
+        public static void AddSkinMenu(ContextMenu menu)
+        {
+            if (menu == null) return;
+            menu.Items.Add(CreateSkinMenuItem());
         }
 
         // ---------- 旧画刷 → 新配色 自动映射（调用点零改动） ----------
@@ -95,12 +350,13 @@ namespace MomoPetApp
         // ---------- 卡片（统一窗口外壳：纯白底 / 发丝描边 / 空气感投影） ----------
         public static Effect NewCardShadow()
         {
+            bool warm = currentSkin == UiSkin.Warm;
             return new DropShadowEffect
             {
-                Color = Colors.Black,
-                BlurRadius = 12,
-                ShadowDepth = 2,
-                Opacity = 0.06,
+                Color = warm ? Color.FromRgb(58, 42, 30) : Colors.Black,
+                BlurRadius = warm ? 16 : 12,
+                ShadowDepth = warm ? 3 : 2,
+                Opacity = warm ? 0.10 : 0.06,
                 RenderingBias = RenderingBias.Performance
             };
         }
@@ -231,8 +487,8 @@ namespace MomoPetApp
                 "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='{x:Type Button}'>" +
                 "<Grid x:Name='Root' Background='Transparent' TextElement.Foreground='{TemplateBinding Foreground}' RenderTransformOrigin='0.5,0.5'><Grid.RenderTransform><TranslateTransform x:Name='Motion'/></Grid.RenderTransform>" +
                 "<Border x:Name='Bg' CornerRadius='8' Background='{TemplateBinding Background}' BorderBrush='{TemplateBinding BorderBrush}' BorderThickness='{TemplateBinding BorderThickness}' SnapsToDevicePixels='True'/>" +
-                "<Border x:Name='Shade' CornerRadius='8' Background='#101828' Opacity='0' IsHitTestVisible='False'/>" +
-                "<Border x:Name='FocusRing' CornerRadius='9' BorderBrush='#4C6DA6' BorderThickness='1.5' Opacity='0' IsHitTestVisible='False' Margin='-2'/>" +
+                "<Border x:Name='Shade' CornerRadius='8' Background='" + Hex(buttonShadeColor) + "' Opacity='0' IsHitTestVisible='False'/>" +
+                "<Border x:Name='FocusRing' CornerRadius='9' BorderBrush='" + Hex(focusRingColor) + "' BorderThickness='1.5' Opacity='0' IsHitTestVisible='False' Margin='-2'/>" +
                 "<ContentPresenter HorizontalAlignment='{TemplateBinding HorizontalContentAlignment}' VerticalAlignment='{TemplateBinding VerticalContentAlignment}' Margin='{TemplateBinding Padding}' RecognizesAccessKey='True'/>" +
                 "</Grid>" +
                 "<ControlTemplate.Triggers>" +
@@ -257,10 +513,10 @@ namespace MomoPetApp
 
             listBoxStyle = new Style(typeof(ListBox));
             listBoxStyle.Setters.Add(new Setter(Control.BackgroundProperty, Brushes.Transparent));
-            listBoxStyle.Setters.Add(new Setter(Control.BorderBrushProperty, Line));
+            listBoxStyle.Setters.Add(new Setter(Control.BorderBrushProperty, CopyBrush(Line)));
             listBoxStyle.Setters.Add(new Setter(Control.BorderThicknessProperty, new Thickness(0)));
             listBoxStyle.Setters.Add(new Setter(Control.FontFamilyProperty, UiFont));
-            listBoxStyle.Setters.Add(new Setter(Control.ForegroundProperty, Ink));
+            listBoxStyle.Setters.Add(new Setter(Control.ForegroundProperty, CopyBrush(Ink)));
 
             listBoxItemStyle = (Style)XamlReader.Parse(
                 "<Style xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='{x:Type ListBoxItem}'>" +
@@ -270,8 +526,8 @@ namespace MomoPetApp
                 "<ControlTemplate TargetType='{x:Type ListBoxItem}'>" +
                 "<Border x:Name='Bd' Background='{TemplateBinding Background}' CornerRadius='9' Padding='{TemplateBinding Padding}'>" +
                 "<Grid>" +
-                "<Border x:Name='HoverBg' Background='#0A1D1D1F' Opacity='0' CornerRadius='8' IsHitTestVisible='False'/>" +
-                "<Border x:Name='SelBg' Background='#244C6DA6' Opacity='0' CornerRadius='8' IsHitTestVisible='False'/>" +
+                "<Border x:Name='HoverBg' Background='" + HexA(hoverOverlayColor) + "' Opacity='0' CornerRadius='8' IsHitTestVisible='False'/>" +
+                "<Border x:Name='SelBg' Background='" + HexA(selectedOverlayColor) + "' Opacity='0' CornerRadius='8' IsHitTestVisible='False'/>" +
                 "<ContentPresenter/>" +
                 "</Grid>" +
                 "</Border>" +
@@ -296,7 +552,7 @@ namespace MomoPetApp
                 "<ControlTemplate TargetType='{x:Type ComboBoxItem}'>" +
                 "<Border x:Name='Bd' Background='Transparent' CornerRadius='7' Padding='{TemplateBinding Padding}'>" +
                 "<Grid>" +
-                "<Border x:Name='HoverBg' Background='#0A1D1D1F' Opacity='0' CornerRadius='7' IsHitTestVisible='False'/>" +
+                "<Border x:Name='HoverBg' Background='" + HexA(hoverOverlayColor) + "' Opacity='0' CornerRadius='7' IsHitTestVisible='False'/>" +
                 "<ContentPresenter/>" +
                 "</Grid>" +
                 "</Border>" +
@@ -306,24 +562,24 @@ namespace MomoPetApp
                 "</Storyboard></BeginStoryboard></Trigger.EnterActions><Trigger.ExitActions><BeginStoryboard><Storyboard>" +
                 "<DoubleAnimation Storyboard.TargetName='HoverBg' Storyboard.TargetProperty='Opacity' To='0' Duration='0:0:0.16'/>" +
                 "</Storyboard></BeginStoryboard></Trigger.ExitActions></Trigger>" +
-                "<Trigger Property='IsHighlighted' Value='True'><Setter Property='Background' Value='#0A1D1D1F' TargetName='Bd'/></Trigger>" +
+                "<Trigger Property='IsHighlighted' Value='True'><Setter Property='Background' Value='" + HexA(hoverOverlayColor) + "' TargetName='Bd'/></Trigger>" +
                 "</ControlTemplate.Triggers></ControlTemplate>" +
                 "</Setter.Value></Setter></Style>");
 
             comboBoxStyle = (Style)XamlReader.Parse(
                 "<Style xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='{x:Type ComboBox}'>" +
-                "<Setter Property='Foreground' Value='#101828'/><Setter Property='Background' Value='#FFFFFFFF'/><Setter Property='BorderBrush' Value='#D0D5DD'/><Setter Property='BorderThickness' Value='1'/><Setter Property='FontFamily' Value='Microsoft YaHei UI'/><Setter Property='FontSize' Value='13.5'/><Setter Property='Padding' Value='10,5,8,5'/><Setter Property='MaxDropDownHeight' Value='320'/><Setter Property='SnapsToDevicePixels' Value='True'/>" +
+                "<Setter Property='Foreground' Value='" + Hex(Ink.Color) + "'/><Setter Property='Background' Value='" + Hex(Card.Color) + "'/><Setter Property='BorderBrush' Value='" + Hex(InputLine.Color) + "'/><Setter Property='BorderThickness' Value='1'/><Setter Property='FontFamily' Value='Microsoft YaHei UI'/><Setter Property='FontSize' Value='13.5'/><Setter Property='Padding' Value='10,5,8,5'/><Setter Property='MaxDropDownHeight' Value='320'/><Setter Property='SnapsToDevicePixels' Value='True'/>" +
                 "<Setter Property='Template'><Setter.Value><ControlTemplate TargetType='{x:Type ComboBox}'>" +
                 "<Grid x:Name='Root' RenderTransformOrigin='0.5,0.5'><Grid.RenderTransform><ScaleTransform x:Name='Scale'/></Grid.RenderTransform>" +
                 "<Border x:Name='Bd' CornerRadius='9' Background='{TemplateBinding Background}' BorderBrush='{TemplateBinding BorderBrush}' BorderThickness='{TemplateBinding BorderThickness}'/>" +
-                "<Border x:Name='Hover' CornerRadius='9' BorderBrush='#4C6DA6' BorderThickness='1.3' Opacity='0' IsHitTestVisible='False'/>" +
+                "<Border x:Name='Hover' CornerRadius='9' BorderBrush='" + Hex(focusRingColor) + "' BorderThickness='1.3' Opacity='0' IsHitTestVisible='False'/>" +
                 "<Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width='32'/></Grid.ColumnDefinitions>" +
                 "<ToggleButton x:Name='DropButton' Grid.ColumnSpan='2' Focusable='False' ClickMode='Press' IsChecked='{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}'><ToggleButton.Template><ControlTemplate TargetType='{x:Type ToggleButton}'><Border Background='Transparent'/></ControlTemplate></ToggleButton.Template></ToggleButton>" +
                 "<ContentPresenter x:Name='ContentSite' Grid.Column='0' Margin='10,0,8,0' VerticalAlignment='Center' HorizontalAlignment='Left' IsHitTestVisible='False' Content='{TemplateBinding SelectionBoxItem}' ContentTemplate='{TemplateBinding SelectionBoxItemTemplate}' ContentStringFormat='{TemplateBinding SelectionBoxItemStringFormat}'/>" +
                 "<TextBox x:Name='PART_EditableTextBox' Grid.Column='0' Margin='10,0,8,0' Padding='0' BorderThickness='0' Background='Transparent' Foreground='{TemplateBinding Foreground}' VerticalContentAlignment='Center' Visibility='Collapsed' Style='{x:Null}'/>" +
-                "<Path x:Name='Arrow' Grid.Column='1' Width='9' Height='5' Stretch='Fill' Data='M 0 0 L 4.5 5 L 9 0' Stroke='#8E8E93' StrokeThickness='1.5' StrokeStartLineCap='Round' StrokeEndLineCap='Round' HorizontalAlignment='Center' VerticalAlignment='Center' IsHitTestVisible='False' RenderTransformOrigin='0.5,0.5'><Path.RenderTransform><RotateTransform x:Name='ArrowRotate'/></Path.RenderTransform></Path>" +
+                "<Path x:Name='Arrow' Grid.Column='1' Width='9' Height='5' Stretch='Fill' Data='M 0 0 L 4.5 5 L 9 0' Stroke='" + Hex(SubInk.Color) + "' StrokeThickness='1.5' StrokeStartLineCap='Round' StrokeEndLineCap='Round' HorizontalAlignment='Center' VerticalAlignment='Center' IsHitTestVisible='False' RenderTransformOrigin='0.5,0.5'><Path.RenderTransform><RotateTransform x:Name='ArrowRotate'/></Path.RenderTransform></Path>" +
                 "</Grid>" +
-                "<Popup x:Name='PART_Popup' Placement='Bottom' IsOpen='{TemplateBinding IsDropDownOpen}' AllowsTransparency='True' PopupAnimation='Fade' Focusable='False'><Grid MinWidth='{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}' MaxHeight='{TemplateBinding MaxDropDownHeight}' Margin='0,5,0,8'><Border Background='#FFFFFFFF' BorderBrush='#E8E8ED' BorderThickness='1' CornerRadius='10' Padding='4'><Border.Effect><DropShadowEffect Color='#000000' BlurRadius='20' ShadowDepth='4' Opacity='0.12'/></Border.Effect><ScrollViewer CanContentScroll='True' VerticalScrollBarVisibility='Auto'><ItemsPresenter/></ScrollViewer></Border></Grid></Popup>" +
+                "<Popup x:Name='PART_Popup' Placement='Bottom' IsOpen='{TemplateBinding IsDropDownOpen}' AllowsTransparency='True' PopupAnimation='Fade' Focusable='False'><Grid MinWidth='{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}' MaxHeight='{TemplateBinding MaxDropDownHeight}' Margin='0,5,0,8'><Border Background='" + Hex(Card.Color) + "' BorderBrush='" + Hex(Line.Color) + "' BorderThickness='1' CornerRadius='10' Padding='4'><Border.Effect><DropShadowEffect Color='#000000' BlurRadius='20' ShadowDepth='4' Opacity='0.12'/></Border.Effect><ScrollViewer CanContentScroll='True' VerticalScrollBarVisibility='Auto'><ItemsPresenter/></ScrollViewer></Border></Grid></Popup>" +
                 "</Grid><ControlTemplate.Triggers>" +
                 "<Trigger Property='IsEditable' Value='True'><Setter TargetName='ContentSite' Property='Visibility' Value='Collapsed'/><Setter TargetName='PART_EditableTextBox' Property='Visibility' Value='Visible'/><Setter TargetName='DropButton' Property='Grid.Column' Value='1'/><Setter TargetName='DropButton' Property='Grid.ColumnSpan' Value='1'/></Trigger>" +
                 "<Trigger Property='IsMouseOver' Value='True'><Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName='Hover' Storyboard.TargetProperty='Opacity' To='0.72' Duration='0:0:0.13'/><DoubleAnimation Storyboard.TargetName='Scale' Storyboard.TargetProperty='ScaleX' To='1.012' Duration='0:0:0.13'/><DoubleAnimation Storyboard.TargetName='Scale' Storyboard.TargetProperty='ScaleY' To='1.012' Duration='0:0:0.13'/></Storyboard></BeginStoryboard></Trigger.EnterActions><Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName='Hover' Storyboard.TargetProperty='Opacity' To='0' Duration='0:0:0.2'/><DoubleAnimation Storyboard.TargetName='Scale' Storyboard.TargetProperty='ScaleX' To='1' Duration='0:0:0.2'/><DoubleAnimation Storyboard.TargetName='Scale' Storyboard.TargetProperty='ScaleY' To='1' Duration='0:0:0.2'/></Storyboard></BeginStoryboard></Trigger.ExitActions></Trigger>" +
@@ -334,39 +590,39 @@ namespace MomoPetApp
 
             checkBoxStyle = (Style)XamlReader.Parse(
                 "<Style xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='{x:Type CheckBox}'>" +
-                "<Setter Property='Foreground' Value='#101828'/><Setter Property='FontFamily' Value='Microsoft YaHei UI'/><Setter Property='FontSize' Value='13'/><Setter Property='Cursor' Value='Hand'/><Setter Property='VerticalContentAlignment' Value='Center'/>" +
+                "<Setter Property='Foreground' Value='" + Hex(Ink.Color) + "'/><Setter Property='FontFamily' Value='Microsoft YaHei UI'/><Setter Property='FontSize' Value='13'/><Setter Property='Cursor' Value='Hand'/><Setter Property='VerticalContentAlignment' Value='Center'/>" +
                 "<Setter Property='Template'><Setter.Value><ControlTemplate TargetType='{x:Type CheckBox}'><Grid Background='Transparent'><Grid.ColumnDefinitions><ColumnDefinition Width='23'/><ColumnDefinition Width='*'/></Grid.ColumnDefinitions>" +
-                "<Border x:Name='Box' Width='18' Height='18' CornerRadius='5' Background='#FFFFFFFF' BorderBrush='#C7C7CC' BorderThickness='1.2' VerticalAlignment='Center'><Path x:Name='Tick' Data='M 3 8 L 7 12 L 15 4' Stroke='White' StrokeThickness='2.2' StrokeStartLineCap='Round' StrokeEndLineCap='Round' Opacity='0'/></Border>" +
+                "<Border x:Name='Box' Width='18' Height='18' CornerRadius='5' Background='" + Hex(Card.Color) + "' BorderBrush='" + Hex(checkBorderColor) + "' BorderThickness='1.2' VerticalAlignment='Center'><Path x:Name='Tick' Data='M 3 8 L 7 12 L 15 4' Stroke='White' StrokeThickness='2.2' StrokeStartLineCap='Round' StrokeEndLineCap='Round' Opacity='0'/></Border>" +
                 "<ContentPresenter Grid.Column='1' Margin='3,0,0,0' VerticalAlignment='Center' RecognizesAccessKey='True'/></Grid>" +
-                "<ControlTemplate.Triggers><Trigger Property='IsMouseOver' Value='True'><Setter TargetName='Box' Property='BorderBrush' Value='#4C6DA6'/><Setter TargetName='Box' Property='Background' Value='#EDF2FA'/></Trigger><Trigger Property='IsChecked' Value='True'><Setter TargetName='Box' Property='Background' Value='#4C6DA6'/><Setter TargetName='Box' Property='BorderBrush' Value='#4C6DA6'/><Setter TargetName='Tick' Property='Opacity' Value='1'/></Trigger><Trigger Property='IsEnabled' Value='False'><Setter Property='Opacity' Value='0.45'/></Trigger></ControlTemplate.Triggers>" +
+                "<ControlTemplate.Triggers><Trigger Property='IsMouseOver' Value='True'><Setter TargetName='Box' Property='BorderBrush' Value='" + Hex(focusRingColor) + "'/><Setter TargetName='Box' Property='Background' Value='" + Hex(AccentSoft.Color) + "'/></Trigger><Trigger Property='IsChecked' Value='True'><Setter TargetName='Box' Property='Background' Value='" + Hex(Accent.Color) + "'/><Setter TargetName='Box' Property='BorderBrush' Value='" + Hex(Accent.Color) + "'/><Setter TargetName='Tick' Property='Opacity' Value='1'/></Trigger><Trigger Property='IsEnabled' Value='False'><Setter Property='Opacity' Value='0.45'/></Trigger></ControlTemplate.Triggers>" +
                 "</ControlTemplate></Setter.Value></Setter></Style>");
 
             datePickerStyle = (Style)XamlReader.Parse(
                 "<Style xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='{x:Type DatePicker}'>" +
-                "<Setter Property='Foreground' Value='#101828'/><Setter Property='Background' Value='#FFFFFFFF'/><Setter Property='BorderBrush' Value='#D0D5DD'/><Setter Property='BorderThickness' Value='1'/><Setter Property='FontFamily' Value='Microsoft YaHei UI'/><Setter Property='FontSize' Value='13'/><Setter Property='Padding' Value='10,5,8,5'/>" +
+                "<Setter Property='Foreground' Value='" + Hex(Ink.Color) + "'/><Setter Property='Background' Value='" + Hex(Card.Color) + "'/><Setter Property='BorderBrush' Value='" + Hex(InputLine.Color) + "'/><Setter Property='BorderThickness' Value='1'/><Setter Property='FontFamily' Value='Microsoft YaHei UI'/><Setter Property='FontSize' Value='13'/><Setter Property='Padding' Value='10,5,8,5'/>" +
                 "<Setter Property='Template'><Setter.Value><ControlTemplate TargetType='{x:Type DatePicker}'><Grid x:Name='PART_Root'><Border x:Name='Bd' CornerRadius='9' Background='{TemplateBinding Background}' BorderBrush='{TemplateBinding BorderBrush}' BorderThickness='{TemplateBinding BorderThickness}'/><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width='36'/></Grid.ColumnDefinitions>" +
                 "<DatePickerTextBox x:Name='PART_TextBox' Grid.Column='0' Style='{x:Null}' Background='Transparent' BorderThickness='0' Padding='10,0,8,0' Foreground='{TemplateBinding Foreground}' VerticalContentAlignment='Center'/>" +
-                "<Button x:Name='PART_Button' Grid.Column='1' Focusable='False' Background='Transparent' BorderThickness='0' Cursor='Hand'><Button.Template><ControlTemplate TargetType='{x:Type Button}'><Border x:Name='CalBg' Background='Transparent' CornerRadius='7' Margin='3'><Grid><Rectangle Width='14' Height='13' RadiusX='2' RadiusY='2' Stroke='#667085' StrokeThickness='1.3'/><Line X1='-5' Y1='-3' X2='5' Y2='-3' Stroke='#667085' StrokeThickness='1.2'/><Ellipse Width='2.5' Height='2.5' Fill='#4C6DA6' Margin='0,4,0,0'/></Grid></Border><ControlTemplate.Triggers><Trigger Property='IsMouseOver' Value='True'><Setter TargetName='CalBg' Property='Background' Value='#EDF2FA'/></Trigger></ControlTemplate.Triggers></ControlTemplate></Button.Template></Button>" +
-                "</Grid><Border x:Name='FocusRing' CornerRadius='10' BorderBrush='#4C6DA6' BorderThickness='1.4' Opacity='0' IsHitTestVisible='False'/><Popup x:Name='PART_Popup' Placement='Bottom' AllowsTransparency='True' StaysOpen='False' IsOpen='{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}}'><Border Background='White' BorderBrush='#EAECF0' BorderThickness='1' CornerRadius='10' Padding='5' Margin='0,5,0,8'><Border.Effect><DropShadowEffect Color='#000000' BlurRadius='16' ShadowDepth='3' Opacity='0.10'/></Border.Effect><Calendar x:Name='PART_Calendar' BorderThickness='0' Background='White'/></Border></Popup></Grid>" +
+                "<Button x:Name='PART_Button' Grid.Column='1' Focusable='False' Background='Transparent' BorderThickness='0' Cursor='Hand'><Button.Template><ControlTemplate TargetType='{x:Type Button}'><Border x:Name='CalBg' Background='Transparent' CornerRadius='7' Margin='3'><Grid><Rectangle Width='14' Height='13' RadiusX='2' RadiusY='2' Stroke='" + Hex(SubInk.Color) + "' StrokeThickness='1.3'/><Line X1='-5' Y1='-3' X2='5' Y2='-3' Stroke='" + Hex(SubInk.Color) + "' StrokeThickness='1.2'/><Ellipse Width='2.5' Height='2.5' Fill='" + Hex(Accent.Color) + "' Margin='0,4,0,0'/></Grid></Border><ControlTemplate.Triggers><Trigger Property='IsMouseOver' Value='True'><Setter TargetName='CalBg' Property='Background' Value='" + Hex(AccentSoft.Color) + "'/></Trigger></ControlTemplate.Triggers></ControlTemplate></Button.Template></Button>" +
+                "</Grid><Border x:Name='FocusRing' CornerRadius='10' BorderBrush='" + Hex(focusRingColor) + "' BorderThickness='1.4' Opacity='0' IsHitTestVisible='False'/><Popup x:Name='PART_Popup' Placement='Bottom' AllowsTransparency='True' StaysOpen='False' IsOpen='{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}}'><Border Background='" + Hex(Card.Color) + "' BorderBrush='" + Hex(Line.Color) + "' BorderThickness='1' CornerRadius='10' Padding='5' Margin='0,5,0,8'><Border.Effect><DropShadowEffect Color='#000000' BlurRadius='16' ShadowDepth='3' Opacity='0.10'/></Border.Effect><Calendar x:Name='PART_Calendar' BorderThickness='0' Background='" + Hex(Card.Color) + "'/></Border></Popup></Grid>" +
                 "<ControlTemplate.Triggers><Trigger Property='IsMouseOver' Value='True'><Setter TargetName='FocusRing' Property='Opacity' Value='0.65'/></Trigger><Trigger Property='IsKeyboardFocusWithin' Value='True'><Setter TargetName='FocusRing' Property='Opacity' Value='1'/></Trigger><Trigger Property='IsEnabled' Value='False'><Setter Property='Opacity' Value='0.45'/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>");
 
             toolTipStyle = (Style)XamlReader.Parse(
                 "<Style xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='{x:Type ToolTip}'>" +
-                "<Setter Property='Foreground' Value='#FFFFFFFF'/><Setter Property='Background' Value='#F0182230'/><Setter Property='Padding' Value='10,7'/><Setter Property='FontFamily' Value='Microsoft YaHei UI'/><Setter Property='FontSize' Value='12'/><Setter Property='MaxWidth' Value='360'/><Setter Property='Placement' Value='Mouse'/><Setter Property='HorizontalOffset' Value='10'/><Setter Property='VerticalOffset' Value='14'/>" +
+                "<Setter Property='Foreground' Value='" + Hex(toolTipFgColor) + "'/><Setter Property='Background' Value='" + HexA(toolTipBgColor) + "'/><Setter Property='Padding' Value='10,7'/><Setter Property='FontFamily' Value='Microsoft YaHei UI'/><Setter Property='FontSize' Value='12'/><Setter Property='MaxWidth' Value='360'/><Setter Property='Placement' Value='Mouse'/><Setter Property='HorizontalOffset' Value='10'/><Setter Property='VerticalOffset' Value='14'/>" +
                 "<Setter Property='Template'><Setter.Value><ControlTemplate TargetType='{x:Type ToolTip}'><Border CornerRadius='8' Background='{TemplateBinding Background}' Padding='{TemplateBinding Padding}'><Border.Effect><DropShadowEffect Color='#50000000' BlurRadius='14' ShadowDepth='3'/></Border.Effect><ContentPresenter/></Border></ControlTemplate></Setter.Value></Setter></Style>");
 
             scrollBarStyle = new Style(typeof(ScrollBar));
             scrollBarStyle.Setters.Add(new Setter(Control.BackgroundProperty, Brushes.Transparent));
-            scrollBarStyle.Setters.Add(new Setter(Control.ForegroundProperty, SubInk));
+            scrollBarStyle.Setters.Add(new Setter(Control.ForegroundProperty, CopyBrush(SubInk)));
         }
 
         static Style NativeTextBoxStyle()
         {
             var style = new Style(typeof(TextBox));
-            style.Setters.Add(new Setter(Control.BorderBrushProperty, InputLine));
+            style.Setters.Add(new Setter(Control.BorderBrushProperty, CopyBrush(InputLine)));
             style.Setters.Add(new Setter(Control.BorderThicknessProperty, new Thickness(1)));
-            style.Setters.Add(new Setter(Control.BackgroundProperty, Card));
-            style.Setters.Add(new Setter(Control.ForegroundProperty, Ink));
+            style.Setters.Add(new Setter(Control.BackgroundProperty, CopyBrush(Card)));
+            style.Setters.Add(new Setter(Control.ForegroundProperty, CopyBrush(Ink)));
             style.Setters.Add(new Setter(Control.FontFamilyProperty, UiFont));
             style.Setters.Add(new Setter(Control.FontSizeProperty, 13.5));
             style.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(10, 5, 10, 5)));
@@ -379,10 +635,10 @@ namespace MomoPetApp
         static Style InputStyle(Type targetType)
         {
             var style = new Style(targetType);
-            style.Setters.Add(new Setter(Control.BorderBrushProperty, InputLine));
+            style.Setters.Add(new Setter(Control.BorderBrushProperty, CopyBrush(InputLine)));
             style.Setters.Add(new Setter(Control.BorderThicknessProperty, new Thickness(1)));
-            style.Setters.Add(new Setter(Control.BackgroundProperty, Card));
-            style.Setters.Add(new Setter(Control.ForegroundProperty, Ink));
+            style.Setters.Add(new Setter(Control.BackgroundProperty, CopyBrush(Card)));
+            style.Setters.Add(new Setter(Control.ForegroundProperty, CopyBrush(Ink)));
             style.Setters.Add(new Setter(Control.FontFamilyProperty, UiFont));
             style.Setters.Add(new Setter(Control.VerticalContentAlignmentProperty, VerticalAlignment.Center));
             style.Setters.Add(new Setter(Control.SnapsToDevicePixelsProperty, true));
@@ -392,7 +648,7 @@ namespace MomoPetApp
                 "<Border x:Name='Bd' CornerRadius='9' Background='{TemplateBinding Background}' BorderBrush='{TemplateBinding BorderBrush}' BorderThickness='{TemplateBinding BorderThickness}' Padding='{TemplateBinding Padding}' SnapsToDevicePixels='True'>" +
                 "<ScrollViewer x:Name='PART_ContentHost' Margin='0' HorizontalAlignment='Stretch' VerticalAlignment='Stretch' CanContentScroll='False'/>" +
                 "</Border>" +
-                "<Border x:Name='FocusRing' CornerRadius='10' BorderBrush='#4C6DA6' BorderThickness='1.6' Opacity='0' IsHitTestVisible='False' Margin='-1'/>" +
+                "<Border x:Name='FocusRing' CornerRadius='10' BorderBrush='" + Hex(focusRingColor) + "' BorderThickness='1.6' Opacity='0' IsHitTestVisible='False' Margin='-1'/>" +
                 "</Grid>" +
                 "<ControlTemplate.Triggers>" +
                 "<Trigger Property='IsKeyboardFocused' Value='True'><Trigger.EnterActions><BeginStoryboard><Storyboard>" +
@@ -408,10 +664,10 @@ namespace MomoPetApp
         static Style NativePasswordStyle()
         {
             var style = new Style(typeof(PasswordBox));
-            style.Setters.Add(new Setter(Control.BorderBrushProperty, InputLine));
+            style.Setters.Add(new Setter(Control.BorderBrushProperty, CopyBrush(InputLine)));
             style.Setters.Add(new Setter(Control.BorderThicknessProperty, new Thickness(1)));
-            style.Setters.Add(new Setter(Control.BackgroundProperty, Card));
-            style.Setters.Add(new Setter(Control.ForegroundProperty, Ink));
+            style.Setters.Add(new Setter(Control.BackgroundProperty, CopyBrush(Card)));
+            style.Setters.Add(new Setter(Control.ForegroundProperty, CopyBrush(Ink)));
             style.Setters.Add(new Setter(Control.FontFamilyProperty, UiFont));
             style.Setters.Add(new Setter(Control.FontSizeProperty, 14.0));
             style.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(10, 4, 10, 4)));
@@ -424,10 +680,10 @@ namespace MomoPetApp
         static Style NativeRichTextBoxStyle()
         {
             var style = new Style(typeof(RichTextBox));
-            style.Setters.Add(new Setter(Control.BorderBrushProperty, Line));
+            style.Setters.Add(new Setter(Control.BorderBrushProperty, CopyBrush(Line)));
             style.Setters.Add(new Setter(Control.BorderThicknessProperty, new Thickness(1)));
-            style.Setters.Add(new Setter(Control.BackgroundProperty, Card));
-            style.Setters.Add(new Setter(Control.ForegroundProperty, Ink));
+            style.Setters.Add(new Setter(Control.BackgroundProperty, CopyBrush(Card)));
+            style.Setters.Add(new Setter(Control.ForegroundProperty, CopyBrush(Ink)));
             style.Setters.Add(new Setter(Control.FontFamilyProperty, UiFont));
             style.Setters.Add(new Setter(Control.FontSizeProperty, 13.5));
             style.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(12)));
@@ -439,11 +695,11 @@ namespace MomoPetApp
         public static Style RoundedViewerStyle(Type targetType)
         {
             var style = new Style(targetType);
-            style.Setters.Add(new Setter(Control.BackgroundProperty, Inner));
+            style.Setters.Add(new Setter(Control.BackgroundProperty, CopyBrush(Inner)));
             style.Setters.Add(new Setter(Control.BorderThicknessProperty, new Thickness(0)));
             string xaml =
                 "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='{x:Type " + targetType.Name + "}'>" +
-                "<Border CornerRadius='10' Background='{TemplateBinding Background}' BorderBrush='#E9E9EE' BorderThickness='1' Padding='{TemplateBinding Padding}' SnapsToDevicePixels='True'>" +
+                "<Border CornerRadius='10' Background='{TemplateBinding Background}' BorderBrush='" + Hex(viewerBorderColor) + "' BorderThickness='1' Padding='{TemplateBinding Padding}' SnapsToDevicePixels='True'>" +
                 "<ScrollViewer x:Name='PART_ContentHost' Margin='0'/>" +
                 "</Border></ControlTemplate>";
             style.Setters.Add(new Setter(Control.TemplateProperty, XamlReader.Parse(xaml)));
@@ -519,6 +775,14 @@ namespace MomoPetApp
             if (!window.Resources.Contains(typeof(DatePicker))) window.Resources.Add(typeof(DatePicker), datePickerStyle);
             if (!window.Resources.Contains(typeof(ToolTip))) window.Resources.Add(typeof(ToolTip), toolTipStyle);
             if (!window.Resources.Contains(typeof(ScrollBar))) window.Resources.Add(typeof(ScrollBar), scrollBarStyle);
+            // 任意面板空白处右键即可切换界面皮肤；文本框的复制菜单不受影响。
+            if (window.ContextMenu == null) window.ContextMenu = CreateSkinMenu();
+            bool tracked = false;
+            foreach (var reference in styledWindows)
+            {
+                if (reference.Target == window) { tracked = true; break; }
+            }
+            if (!tracked) styledWindows.Add(new WeakReference(window));
             window.Loaded += delegate
             {
                 ApplyModernControls(window);

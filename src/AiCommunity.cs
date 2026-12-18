@@ -130,16 +130,16 @@ namespace MomoPetApp
             EnsureCommunityData();if(communityPanel==null)BuildCommunityPanel();if(RestoreShelvedIfNeeded(communityPanel))return;RefreshCommunityFeed();PositionHubWindow(communityPanel);communityPanel.Show();communityPanel.Activate();SyncCommunityCloud();
         }
 
-        static readonly Brush CommunityCream=new SolidColorBrush(Color.FromRgb(250,247,241));
-        static readonly Brush CommunityPeach=new SolidColorBrush(Color.FromRgb(246,229,213));
-        static readonly Brush CommunityRust=new SolidColorBrush(Color.FromRgb(158,84,59));
-        static readonly Brush CommunityInk=new SolidColorBrush(Color.FromRgb(67,53,46));
-        static readonly Brush CommunityMuted=new SolidColorBrush(Color.FromRgb(126,111,99));
+        static readonly Brush CommunityCream=new SolidColorBrush(Color.FromRgb(243,232,218));
+        static readonly Brush CommunityPeach=new SolidColorBrush(Color.FromRgb(251,239,230));
+        static readonly Brush CommunityRust=new SolidColorBrush(Color.FromRgb(156,100,68));
+        static readonly Brush CommunityInk=new SolidColorBrush(Color.FromRgb(53,44,39));
+        static readonly Brush CommunityMuted=new SolidColorBrush(Color.FromRgb(139,128,119));
         readonly Dictionary<string,Button> communityTabs=new Dictionary<string,Button>();
 
         Border CommunityCard(UIElement child,Thickness margin)
         {
-            return new Border{Child=child,Background=Brushes.White,BorderBrush=new SolidColorBrush(Color.FromRgb(235,227,216)),
+            return new Border{Child=child,Background=Ui.Card,BorderBrush=Ui.Line,
                 BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(18),Padding=new Thickness(22),Margin=margin};
         }
 
@@ -169,7 +169,7 @@ namespace MomoPetApp
             var page=new StackPanel{MaxWidth=1160,HorizontalAlignment=HorizontalAlignment.Stretch};
             var hero=new Grid();hero.ColumnDefinitions.Add(new ColumnDefinition());hero.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(170)});
             var greeting=new StackPanel{VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(2,2,12,2)};
-            greeting.Children.Add(HubText("MOMO  /  一起慢慢探索",10.5,CommunityRust,FontWeights.SemiBold));
+            greeting.Children.Add(HubText("博道咪  /  一起慢慢探索",10.5,CommunityRust,FontWeights.SemiBold));
             var hello=HubText("好想法，从一句分享开始。",27,CommunityInk,FontWeights.Bold);hello.Margin=new Thickness(0,12,0,8);greeting.Children.Add(hello);
             greeting.Children.Add(HubText("一个新发现、一点小经验，或是还没解开的问题。\n带着你的小猫，来这里坐坐。",12.5,CommunityMuted,FontWeights.Normal));
             hero.Children.Add(greeting);var cat=CommunityCat(126);Grid.SetColumn(cat,1);hero.Children.Add(cat);
@@ -197,7 +197,7 @@ namespace MomoPetApp
                 tab.Margin=new Thickness(0,0,4,0);communityTabs[mode]=tab;tabs.Children.Add(tab);
             }
             filters.Children.Add(tabs);
-            var search=new Grid{VerticalAlignment=VerticalAlignment.Center};communitySearchBox=new TextBox{Height=36,Padding=new Thickness(10,6,10,6),VerticalContentAlignment=VerticalAlignment.Center,Background=Brushes.White,ToolTip="搜索分享、作者或话题"};
+            var search=new Grid{VerticalAlignment=VerticalAlignment.Center};communitySearchBox=new TextBox{Height=36,Padding=new Thickness(10,6,10,6),VerticalContentAlignment=VerticalAlignment.Center,Background=Ui.Card,ToolTip="搜索分享、作者或话题"};
             var placeholder=HubText("搜索分享、话题…",11.5,CommunityMuted,FontWeights.Normal);placeholder.Margin=new Thickness(12,0,0,0);placeholder.VerticalAlignment=VerticalAlignment.Center;placeholder.IsHitTestVisible=false;
             search.Children.Add(communitySearchBox);search.Children.Add(placeholder);
             communitySearchBox.TextChanged+=delegate{placeholder.Visibility=String.IsNullOrEmpty(communitySearchBox.Text)?Visibility.Visible:Visibility.Collapsed;RefreshCommunityFeed();};
@@ -252,7 +252,7 @@ namespace MomoPetApp
             var accountHint=HubText(IsMomoSignedIn()?"@"+momoAccount.Username:"使用桌宠账号，在这里记录好想法。",12,CommunityMuted,FontWeights.Normal);
             accountHint.Margin=new Thickness(0,10,0,16);identity.Children.Add(accountHint);
             identity.Children.Add(CommunityButton(IsMomoSignedIn()?"同步云端":"登录 / 注册",delegate{if(IsMomoSignedIn())SyncCommunityCloud();else OpenMomoAccountPanel();},true));
-            var identityCard=CommunityCard(identity,new Thickness(0,0,0,16));identityCard.Background=new SolidColorBrush(Color.FromRgb(237,242,232));communityRightRail.Children.Add(identityCard);
+            var identityCard=CommunityCard(identity,new Thickness(0,0,0,16));identityCard.Background=Ui.PeachSoft;communityRightRail.Children.Add(identityCard);
             var topics=new StackPanel();topics.Children.Add(HubText("从这些话题开始",14,CommunityInk,FontWeights.SemiBold));
             foreach(string idea in new[]{"最近发现的 AI 小技巧","一个想请教的问题","今天试过的新方法"}){
                 string prompt=idea;var button=CommunityButton("＋ "+idea,delegate{ShowCreatePostDialog(prompt);},false);button.HorizontalContentAlignment=HorizontalAlignment.Left;button.Padding=new Thickness(0,12,0,8);button.FontSize=11.5;topics.Children.Add(button);

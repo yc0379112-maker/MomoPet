@@ -47,6 +47,67 @@ namespace MomoPetApp
         DispatcherTimer shelfHoverOpenTimer,shelfHoverCloseTimer;
         readonly Dictionary<Window,ShelfState> shelvedWindows=new Dictionary<Window,ShelfState>();
 
+        // ---------- 功能入口 / 快捷气泡配色：随界面皮肤切换 ----------
+        static SolidColorBrush LBrush(byte a,byte r,byte g,byte b){return new SolidColorBrush(Color.FromArgb(a,r,g,b));}
+        static readonly LinearGradientBrush LPanelGradient=new LinearGradientBrush(Color.FromArgb(242,28,23,20),Color.FromArgb(236,18,15,13),new Point(0,0),new Point(1,1));
+        static readonly Brush LPanelBg=LPanelGradient;
+        static readonly SolidColorBrush LPanelBd=LBrush(62,255,244,232);
+        static readonly SolidColorBrush LCardBg=LBrush(20,255,255,255);
+        static readonly SolidColorBrush LCardHoverBg=LBrush(34,255,255,255);
+        static readonly SolidColorBrush LCardBd=LBrush(36,255,240,224);
+        static readonly SolidColorBrush LFocusBd=LBrush(255,218,156,110);
+        static readonly SolidColorBrush LInk=LBrush(255,244,237,228);
+        static readonly SolidColorBrush LSubInk=LBrush(166,232,221,210);
+        static readonly SolidColorBrush LBrand=LBrush(255,169,111,75);
+        static readonly SolidColorBrush LBrandSoft=LBrush(58,169,111,75);
+
+        static void SetL(SolidColorBrush brush,byte a,byte r,byte g,byte b){Color c=Color.FromArgb(a,r,g,b);if(brush.Color!=c)brush.Color=c;}
+
+        // 经典皮肤：浅色纸感；暖棕皮肤：深炭玻璃。
+        void ApplyLauncherSkin()
+        {
+            if(Ui.CurrentSkin==Ui.UiSkin.Warm){
+                LPanelGradient.GradientStops[0].Color=Color.FromArgb(242,28,23,20);
+                LPanelGradient.GradientStops[1].Color=Color.FromArgb(236,18,15,13);
+                SetL(LPanelBd,62,255,244,232);
+                SetL(LCardBg,20,255,255,255);
+                SetL(LCardHoverBg,34,255,255,255);
+                SetL(LCardBd,36,255,240,224);
+                SetL(LFocusBd,255,218,156,110);
+                SetL(LInk,255,244,237,228);
+                SetL(LSubInk,166,232,221,210);
+                SetL(LBrand,255,169,111,75);
+                SetL(LBrandSoft,58,169,111,75);
+            }else{
+                LPanelGradient.GradientStops[0].Color=Color.FromArgb(255,253,252,250);
+                LPanelGradient.GradientStops[1].Color=Color.FromArgb(255,244,241,236);
+                SetL(LPanelBd,255,234,236,240);
+                SetL(LCardBg,255,255,255,255);
+                SetL(LCardHoverBg,255,248,250,252);
+                SetL(LCardBd,255,234,236,240);
+                SetL(LFocusBd,255,76,109,166);
+                SetL(LInk,255,16,24,40);
+                SetL(LSubInk,255,102,112,133);
+                SetL(LBrand,255,76,109,166);
+                SetL(LBrandSoft,255,237,242,250);
+            }
+            if(launcherPanel!=null){
+                ShowLauncherCategory(launcherCategoryIndex);
+                RefreshLauncherIdentity();
+                if(launcherPanel.IsVisible)AnimateLauncherBubbles();
+            }
+            if(shelfPeekPanel!=null&&shelfEntries!=null)RefreshShelfEntries();
+            ApplyLauncherShadow();
+        }
+
+        void ApplyLauncherShadow()
+        {
+            if(launcherShell==null)return;
+            launcherShell.Effect=Ui.CurrentSkin==Ui.UiSkin.Warm
+                ?new DropShadowEffect{Color=Color.FromRgb(10,6,4),BlurRadius=12,ShadowDepth=2,Opacity=.42,RenderingBias=RenderingBias.Performance}
+                :new DropShadowEffect{Color=Colors.Black,BlurRadius=24,ShadowDepth=5,Opacity=.12,RenderingBias=RenderingBias.Performance};
+        }
+
         void ScheduleLauncherOpen()
         {
             CancelShelfPeekTimers();HideShelfPeek();
@@ -57,6 +118,7 @@ namespace MomoPetApp
         void CancelLauncherOpen(){if(launcherClickTimer!=null)launcherClickTimer.Stop();}
 
         Button launcherAccountButton;
+        Border launcherShell;
         Canvas launcherCategoryCanvas;
         TextBlock launcherCategoryHint;
         readonly List<Button> launcherCategoryButtons=new List<Button>();
@@ -67,22 +129,23 @@ namespace MomoPetApp
             if(launcherAccountButton==null)return;
             var identity=new StackPanel{Orientation=Orientation.Horizontal};
             identity.Children.Add(CommunityCat(28));
-            var label=HubText(IsMomoSignedIn()?momoAccount.Nickname+"  ·  桌宠账号":"登录桌宠账号",12,Ui.Ink,FontWeights.SemiBold);
+            var label=HubText(IsMomoSignedIn()?momoAccount.Nickname+"  ·  桌宠账号":"登录桌宠账号",12,LInk,FontWeights.SemiBold);
             label.VerticalAlignment=VerticalAlignment.Center;label.Margin=new Thickness(8,0,0,0);label.MaxWidth=218;label.TextTrimming=TextTrimming.CharacterEllipsis;identity.Children.Add(label);
             launcherAccountButton.Content=identity;
         }
 
         void BuildLauncherPanel()
         {
-            launcherPanel=new Window{Title="博道咪功能入口",Width=384,Height=354,MinWidth=0,MinHeight=0,WindowStyle=WindowStyle.None,ResizeMode=ResizeMode.NoResize,ShowInTaskbar=false,AllowsTransparency=true,Background=Brushes.Transparent,Topmost=pet.Topmost};Ui.StyleWindow(launcherPanel);
-            var shell=new Border{Margin=new Thickness(6),Padding=new Thickness(14),CornerRadius=new CornerRadius(20),Background=Ui.Paper,BorderBrush=Ui.Line,BorderThickness=new Thickness(1)};
+            launcherPanel=new Window{Title="博道咪功能入口",Width=384,Height=426,MinWidth=0,MinHeight=0,WindowStyle=WindowStyle.None,ResizeMode=ResizeMode.NoResize,ShowInTaskbar=false,AllowsTransparency=true,Background=Brushes.Transparent,Topmost=pet.Topmost};Ui.StyleWindow(launcherPanel);
+            var shell=new Border{Margin=new Thickness(6),Padding=new Thickness(14),CornerRadius=new CornerRadius(16),Background=LPanelBg,BorderBrush=LPanelBd,BorderThickness=new Thickness(1)};
+            launcherShell=shell;ApplyLauncherShadow();
             var layout=new Grid();layout.RowDefinitions.Add(new RowDefinition{Height=new GridLength(42)});layout.RowDefinitions.Add(new RowDefinition{Height=new GridLength(44)});layout.RowDefinitions.Add(new RowDefinition());layout.RowDefinitions.Add(new RowDefinition{Height=new GridLength(20)});shell.Child=layout;
             var header=new Grid();header.ColumnDefinitions.Add(new ColumnDefinition());header.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(30)});layout.Children.Add(header);
             launcherAccountButton=MakeButton("",Brushes.Transparent);launcherAccountButton.Height=34;
             launcherAccountButton.HorizontalAlignment=HorizontalAlignment.Left;launcherAccountButton.HorizontalContentAlignment=HorizontalAlignment.Left;launcherAccountButton.Padding=new Thickness(2,0,8,0);launcherAccountButton.BorderThickness=new Thickness(0);launcherAccountButton.ToolTip="管理桌宠账号";
             launcherAccountButton.Click+=delegate{HideLauncherAndRestoreShelves();OpenMomoAccountPanel();};
             header.Children.Add(launcherAccountButton);RefreshLauncherIdentity();
-            var close=MakeButton("×",Brushes.Transparent);close.Width=28;close.Height=28;close.Padding=new Thickness(0);close.BorderThickness=new Thickness(0);close.ToolTip="收起（Esc）";close.Click+=delegate{HideLauncherAndRestoreShelves();};Grid.SetColumn(close,1);header.Children.Add(close);
+            var close=MakeButton("×",Brushes.Transparent);close.Width=28;close.Height=28;close.Padding=new Thickness(0);close.BorderThickness=new Thickness(0);close.ToolTip="收起（Esc）";close.Foreground=LSubInk;close.Click+=delegate{HideLauncherAndRestoreShelves();};Grid.SetColumn(close,1);header.Children.Add(close);
             var tabs=new UniformGrid{Rows=1,Margin=new Thickness(0,3,0,9)};Grid.SetRow(tabs,1);layout.Children.Add(tabs);launcherCategoryButtons.Clear();
             string[] categories={"办公","AI 工作台","金融","交流","桌宠"};
             for(int i=0;i<categories.Length;i++){
@@ -90,7 +153,7 @@ namespace MomoPetApp
                 tab.Click+=delegate{ShowLauncherCategory(category);AnimateLauncherBubbles();};tabs.Children.Add(tab);launcherCategoryButtons.Add(tab);
             }
             launcherCategoryCanvas=new Canvas();Grid.SetRow(launcherCategoryCanvas,2);layout.Children.Add(launcherCategoryCanvas);
-            launcherCategoryHint=HubText("",10,Ui.SubInk,FontWeights.Normal);launcherCategoryHint.VerticalAlignment=VerticalAlignment.Bottom;Grid.SetRow(launcherCategoryHint,3);layout.Children.Add(launcherCategoryHint);
+            launcherCategoryHint=HubText("",10,LSubInk,FontWeights.Normal);launcherCategoryHint.VerticalAlignment=VerticalAlignment.Bottom;Grid.SetRow(launcherCategoryHint,3);layout.Children.Add(launcherCategoryHint);
             launcherPanel.Content=shell;ShowLauncherCategory(launcherCategoryIndex);
             launcherPanel.Deactivated+=delegate{HideLauncherAndRestoreShelves();};launcherPanel.KeyDown+=delegate(object sender,KeyEventArgs e){if(e.Key==Key.Escape){HideLauncherAndRestoreShelves();e.Handled=true;}};launcherPanel.Closing+=delegate(object s,System.ComponentModel.CancelEventArgs e){if(!exiting){e.Cancel=true;HideLauncherAndRestoreShelves();}};
         }
@@ -99,7 +162,7 @@ namespace MomoPetApp
         {
             if(launcherCategoryCanvas==null||index<0||index>=launcherCategoryButtons.Count)return;
             launcherCategoryIndex=index;launcherCategoryCanvas.Children.Clear();launcherBubbles.Clear();
-            for(int i=0;i<launcherCategoryButtons.Count;i++){var tab=launcherCategoryButtons[i];tab.Background=i==index?Ui.AccentSoft:Brushes.Transparent;tab.Foreground=i==index?Ui.AccentDeep:Ui.SubInk;tab.FontWeight=i==index?FontWeights.Bold:FontWeights.Normal;}
+            for(int i=0;i<launcherCategoryButtons.Count;i++){var tab=launcherCategoryButtons[i];tab.Background=i==index?LBrandSoft:Brushes.Transparent;tab.Foreground=i==index?LFocusBd:LSubInk;tab.FontWeight=i==index?FontWeights.Bold:FontWeights.Normal;}
             var canvas=launcherCategoryCanvas;
             switch(index){
                 case 0:
@@ -109,13 +172,14 @@ namespace MomoPetApp
                 case 1:
                     AddLauncherBubble(canvas,"✨","AI 口袋",0,0,"AI 对话、图片生成与编辑",delegate{OpenAiPocketChat("");});
                     AddLauncherBubble(canvas,"▦","AI 应用",0,68,"发现、管理并直接运行 AI 应用",delegate{OpenAiAppsPanel();});
-                    AddLauncherBubble(canvas,"◇","资源中心",0,136,"集中整理 Skill 与素材",delegate{OpenResourceCenterPanel();});break;
+                    AddLauncherBubble(canvas,"◇","资源中心",0,136,"集中整理 Skill 与素材",delegate{OpenResourceCenterPanel();});
+                    AddLauncherBubble(canvas,"🧩","博道电商平台",0,204,"素材、组件与推产品一体化平台",delegate{OpenRetentionStudio();});break;
                 case 2:
                     AddLauncherBubble(canvas,"📈","大盘盯盘",0,0,"行情监控与收盘汇总",delegate{ToggleMarketPanel();});
                     AddLauncherBubble(canvas,"🔎","Wind AI",0,68,"自然语言查询金融数据",delegate{ToggleAiSearchPanel();});break;
                 case 3:
                     AddLauncherBubble(canvas,"☕","AI 社区",0,0,"分享实践经验，收藏好想法",delegate{OpenCommunityPanel();});
-                    AddLauncherBubble(canvas,"💌","Momo 邮局",0,68,"私信、小组、文件与小猫送信",delegate{OpenMessengerPanel();});break;
+                    AddLauncherBubble(canvas,"💌","博道咪邮局",0,68,"私信、小组、文件与小猫送信",delegate{OpenMessengerPanel();});break;
                 case 4:
                     AddLauncherBubble(canvas,"🌿","健康陪伴",0,0,"护眼、久坐与补水提醒",delegate{OpenHealthCompanion();});
                     AddLauncherBubble(canvas,"♡","小猫衣橱",0,68,"换一套喜欢的皮肤",delegate{OpenSkinWardrobe();});
@@ -168,11 +232,11 @@ namespace MomoPetApp
 
         void AddLauncherBubble(Canvas canvas,string icon,string label,double left,double top,string tooltip,Action action)
         {
-            var content=new Grid{Margin=new Thickness(14,0,12,0)};content.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(34)});content.ColumnDefinitions.Add(new ColumnDefinition());var iconText=new TextBlock{Text=icon,FontSize=20,VerticalAlignment=VerticalAlignment.Center,HorizontalAlignment=HorizontalAlignment.Left};content.Children.Add(iconText);var copy=new StackPanel{VerticalAlignment=VerticalAlignment.Center};copy.Children.Add(new TextBlock{Text=label,FontSize=12.5,FontWeight=FontWeights.Bold,Foreground=Ui.Ink});copy.Children.Add(new TextBlock{Text=tooltip,FontSize=9.5,Foreground=Ui.SubInk,Margin=new Thickness(0,2,0,0)});Grid.SetColumn(copy,1);content.Children.Add(copy);
-            var bubble=new Border{Width=342,Height=60,CornerRadius=new CornerRadius(13),Background=Ui.Card,BorderBrush=Ui.Line,BorderThickness=new Thickness(1),Child=content,Cursor=Cursors.Hand,Focusable=true,ToolTip=tooltip,RenderTransformOrigin=new Point(.5,.5),Effect=new DropShadowEffect{Color=Colors.Black,BlurRadius=8,ShadowDepth=1,Opacity=.04,RenderingBias=RenderingBias.Performance}};var scale=new ScaleTransform(1,1);bubble.RenderTransform=scale;
+            var content=new Grid{Margin=new Thickness(14,0,12,0)};content.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(34)});content.ColumnDefinitions.Add(new ColumnDefinition());var iconText=new TextBlock{Text=icon,FontSize=20,Foreground=LInk,VerticalAlignment=VerticalAlignment.Center,HorizontalAlignment=HorizontalAlignment.Left};content.Children.Add(iconText);var copy=new StackPanel{VerticalAlignment=VerticalAlignment.Center};copy.Children.Add(new TextBlock{Text=label,FontSize=12.5,FontWeight=FontWeights.Bold,Foreground=LInk});copy.Children.Add(new TextBlock{Text=tooltip,FontSize=9.5,Foreground=LSubInk,Margin=new Thickness(0,2,0,0)});Grid.SetColumn(copy,1);content.Children.Add(copy);
+            var bubble=new Border{Width=342,Height=60,CornerRadius=new CornerRadius(12),Background=LCardBg,BorderBrush=LCardBd,BorderThickness=new Thickness(1),Child=content,Cursor=Cursors.Hand,Focusable=true,ToolTip=tooltip,RenderTransformOrigin=new Point(.5,.5),Effect=new DropShadowEffect{Color=Colors.Black,BlurRadius=10,ShadowDepth=2,Opacity=.18,RenderingBias=RenderingBias.Performance}};var scale=new ScaleTransform(1,1);bubble.RenderTransform=scale;
             bubble.KeyDown+=delegate(object sender,KeyEventArgs e){if(e.Key==Key.Enter||e.Key==Key.Space){e.Handled=true;HideLauncherAndRestoreShelves();action();}};
-            bubble.MouseEnter+=delegate{scale.BeginAnimation(ScaleTransform.ScaleXProperty,new DoubleAnimation(1.018,TimeSpan.FromMilliseconds(110)));scale.BeginAnimation(ScaleTransform.ScaleYProperty,new DoubleAnimation(1.018,TimeSpan.FromMilliseconds(110)));bubble.BorderBrush=Ui.Accent;};
-            bubble.MouseLeave+=delegate{scale.BeginAnimation(ScaleTransform.ScaleXProperty,new DoubleAnimation(1,TimeSpan.FromMilliseconds(180)));scale.BeginAnimation(ScaleTransform.ScaleYProperty,new DoubleAnimation(1,TimeSpan.FromMilliseconds(180)));bubble.BorderBrush=Ui.Line;};
+            bubble.MouseEnter+=delegate{scale.BeginAnimation(ScaleTransform.ScaleXProperty,new DoubleAnimation(1.016,TimeSpan.FromMilliseconds(110)));scale.BeginAnimation(ScaleTransform.ScaleYProperty,new DoubleAnimation(1.016,TimeSpan.FromMilliseconds(110)));bubble.Background=LCardHoverBg;bubble.BorderBrush=LFocusBd;};
+            bubble.MouseLeave+=delegate{scale.BeginAnimation(ScaleTransform.ScaleXProperty,new DoubleAnimation(1,TimeSpan.FromMilliseconds(180)));scale.BeginAnimation(ScaleTransform.ScaleYProperty,new DoubleAnimation(1,TimeSpan.FromMilliseconds(180)));bubble.Background=LCardBg;bubble.BorderBrush=LCardBd;};
             bubble.MouseLeftButtonUp+=delegate{HideLauncherAndRestoreShelves();action();};Canvas.SetLeft(bubble,left);Canvas.SetTop(bubble,top);canvas.Children.Add(bubble);launcherBubbles.Add(bubble);
         }
 
@@ -207,10 +271,10 @@ namespace MomoPetApp
 
         void AddShelfPeekBubble(string label,string tooltip,Action action,bool featured)
         {
-            var text=new TextBlock{Text=label,Foreground=featured?Ui.AccentDeep:Ui.Ink,FontSize=12.5,FontWeight=FontWeights.SemiBold,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(14,0,14,0)};
-            var bubble=new Border{Height=36,MinWidth=112,CornerRadius=new CornerRadius(18),Background=featured?Ui.AccentSoft:Ui.Card,BorderBrush=featured?Ui.Accent:Ui.Line,BorderThickness=new Thickness(1),Margin=new Thickness(0,0,0,6),Child=text,Cursor=Cursors.Hand,ToolTip=tooltip,Effect=new DropShadowEffect{Color=Colors.Black,BlurRadius=12,ShadowDepth=2,Opacity=.10,RenderingBias=RenderingBias.Performance}};
-            bubble.MouseEnter+=delegate{CancelShelfPeekClose();bubble.BorderBrush=Ui.Accent;text.Foreground=Ui.AccentDeep;};
-            bubble.MouseLeave+=delegate{bubble.BorderBrush=featured?Ui.Accent:Ui.Line;text.Foreground=featured?Ui.AccentDeep:Ui.Ink;};
+            var text=new TextBlock{Text=label,Foreground=featured?LFocusBd:LInk,FontSize=12.5,FontWeight=FontWeights.SemiBold,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(14,0,14,0)};
+            var bubble=new Border{Height=36,MinWidth=112,CornerRadius=new CornerRadius(18),Background=featured?LBrandSoft:LPanelBg,BorderBrush=featured?LBrand:LPanelBd,BorderThickness=new Thickness(1),Margin=new Thickness(0,0,0,6),Child=text,Cursor=Cursors.Hand,ToolTip=tooltip,Effect=new DropShadowEffect{Color=Colors.Black,BlurRadius=12,ShadowDepth=2,Opacity=.26,RenderingBias=RenderingBias.Performance}};
+            bubble.MouseEnter+=delegate{CancelShelfPeekClose();bubble.BorderBrush=LFocusBd;text.Foreground=LFocusBd;};
+            bubble.MouseLeave+=delegate{bubble.BorderBrush=featured?LBrand:LPanelBd;text.Foreground=featured?LFocusBd:LInk;};
             bubble.MouseLeftButtonUp+=delegate(object sender,MouseButtonEventArgs e){HideShelfPeek();action();e.Handled=true;};shelfEntries.Children.Add(bubble);
         }
 
@@ -375,7 +439,7 @@ namespace MomoPetApp
 
         string ShelfLabel(Window window)
         {
-            if(window==stashPanel)return "中转 "+stashItems.Count;if(window==panel)return "工作簿";if(window==launcherPanel)return "功能";if(window==marketPanel)return "盯盘";if(window==aiSearchPanel)return "Wind AI";if(window==imageEditorPanel)return "AI 口袋";if(window==communityPanel)return "AI 社区";if(window==messengerPanel)return "Momo 邮局";if(window==momoAccountPanel)return "我的账号";if(window==aiAppsPanel)return "AI 应用";if(window==resourceCenterPanel)return "资源中心";if(window==movementSettingsPanel)return "活动范围";if(window==aiSettingsPanel||window==imageAiSettingsPanel)return "模型设置";return String.IsNullOrWhiteSpace(window.Title)?"临时窗口":window.Title.Replace("博道咪","").Trim();
+            if(window==stashPanel)return "中转 "+stashItems.Count;if(window==panel)return "工作簿";if(window==launcherPanel)return "功能";if(window==marketPanel)return "盯盘";if(window==aiSearchPanel)return "Wind AI";if(window==imageEditorPanel)return "AI 口袋";if(window==communityPanel)return "AI 社区";if(window==messengerPanel)return "博道咪邮局";if(window==momoAccountPanel)return "我的账号";if(window==aiAppsPanel)return "AI 应用";if(window==resourceCenterPanel)return "资源中心";if(window==movementSettingsPanel)return "活动范围";if(window==aiSettingsPanel||window==imageAiSettingsPanel)return "模型设置";return String.IsNullOrWhiteSpace(window.Title)?"临时窗口":window.Title.Replace("博道咪","").Trim();
         }
 
         void RestoreWindow(Window window)

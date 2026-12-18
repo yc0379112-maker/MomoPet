@@ -88,8 +88,8 @@ namespace MomoPetApp
         string imageAiConfigFile,imageTextKeyFile,imageModelKeyFile,toApisTextKeyFile,toApisImageKeyFile,precisionImageKeyFile,imageBackupDir,imageTempDir,imageOcrCacheDir;
         Window imageEditorPanel,imageAiSettingsPanel,precisionAiSettingsPanel;
         Canvas imageCanvas,imageTextLayer,precisionOverlay,precisionLayerCanvas; Image editorImage; Border cropBox,precisionBoxOverlay,layerSelectionBox; Border[] cropHandles,layerResizeHandles; bool imageCanvasLayoutQueued;
-        TextBox imageStatus,widthBox,heightBox,targetKbBox,redrawPromptBox,recognizedTextBox,precisionPromptBox,precisionBaseBox;
-        TextBlock compressionSizeText,compressionLevelText,imageProviderHint,toApisCostText,precisionStatus,imageFileInfo,imageAlphaInfo,imageTaskSummary;
+        TextBox imageStatus,widthBox,heightBox,targetKbBox,redrawPromptBox,recognizedTextBox,precisionPromptBox,precisionBaseBox,longImageWidthBox;
+        TextBlock compressionSizeText,compressionLevelText,imageProviderHint,toApisCostText,precisionStatus,imageFileInfo,imageAlphaInfo,imageTaskSummary,longImageHeightText;
         TextBlock imageSettingsStatus,precisionSettingsStatus;
         Slider compressionSlider;
         TextBox imageTextBaseBox,imageModelBaseBox,imageProfileNameBox,textProfileNameBox;
@@ -283,7 +283,10 @@ namespace MomoPetApp
             var leftDownload=MakeButton("下载画布",Ui.Neutral);leftDownload.Margin=new Thickness(0,14,0,0);leftDownload.Click+=delegate{DownloadCurrentCanvasImage();};leftTools.Children.Add(leftDownload);
             body.Children.Add(leftTools);
             imageCanvas=new Canvas { Background=CheckerboardBrush(),ClipToBounds=true,Cursor=Cursors.Arrow };
-            editorImage=new Image { Stretch=Stretch.Uniform }; imageCanvas.Children.Add(editorImage);
+            editorImage=new Image { Stretch=Stretch.Fill }; RenderOptions.SetBitmapScalingMode(editorImage,BitmapScalingMode.HighQuality); imageCanvas.Children.Add(editorImage);
+            // 预览缩放上限锁在 100%：图片比画布小时按原始像素显示，绝不再放大。
+            // 否则裁切出一小块区域后，那一小块会被硬拉满整个画布，看上去就像“糊成一片”。
+            imageCanvas.LayoutUpdated+=delegate{LayoutEditorImage();};
             imageTextLayer=new Canvas{Visibility=Visibility.Collapsed,Background=Brushes.Transparent,Focusable=true,Cursor=Cursors.IBeam};imageTextLayer.MouseLeftButtonDown+=ImageTextMouseDown;imageTextLayer.MouseMove+=ImageTextMouseMove;imageTextLayer.MouseLeftButtonUp+=ImageTextMouseUp;imageTextLayer.KeyDown+=ImageTextKeyDown;imageCanvas.Children.Add(imageTextLayer);
             precisionLayerCanvas=new Canvas{IsHitTestVisible=false,Background=Brushes.Transparent};Panel.SetZIndex(precisionLayerCanvas,14);imageCanvas.Children.Add(precisionLayerCanvas);
             precisionOverlay=new Canvas{IsHitTestVisible=false,Background=Brushes.Transparent};Panel.SetZIndex(precisionOverlay,18);imageCanvas.Children.Add(precisionOverlay);
@@ -293,7 +296,7 @@ namespace MomoPetApp
             cropBox=new Border { BorderBrush=new SolidColorBrush(Color.FromRgb(255,126,115)),BorderThickness=new Thickness(2),Background=new SolidColorBrush(Color.FromArgb(35,255,126,115)),Visibility=Visibility.Collapsed,IsHitTestVisible=false }; imageCanvas.Children.Add(cropBox);
             cropHandles=new Border[4];for(int handleIndex=0;handleIndex<cropHandles.Length;handleIndex++){cropHandles[handleIndex]=new Border{Width=11,Height=11,CornerRadius=new CornerRadius(2),Background=Brushes.White,BorderBrush=new SolidColorBrush(Color.FromRgb(255,126,115)),BorderThickness=new Thickness(2),Visibility=Visibility.Collapsed,IsHitTestVisible=false};imageCanvas.Children.Add(cropHandles[handleIndex]);}
             imageCanvas.SizeChanged+=delegate {
-                editorImage.Width=imageCanvas.ActualWidth;editorImage.Height=imageCanvas.ActualHeight;
+                LayoutEditorImage();
                 if(imageCanvasLayoutQueued)return;imageCanvasLayoutQueued=true;
                 imageCanvas.Dispatcher.BeginInvoke(DispatcherPriority.Render,new Action(delegate{
                     imageCanvasLayoutQueued=false;if(cropModeActive)InitializeCropBox();else ResetCrop();LayoutImageTextLayer();LayoutPrecisionOverlay();LayoutPrecisionLayers();
@@ -338,13 +341,29 @@ namespace MomoPetApp
                 "头像 1080×1080","4K 横屏 3840×2160","2K 横屏 2560×1440","高清横屏 1920×1080","横屏 1280×720",
                 "手机竖屏 1080×1920","社媒竖图 1242×1660","商务插图 750×460","小图 800×800"},SelectedIndex=0 };
             cropPresetBox.SelectionChanged+=delegate{customCropSizeActive=false;int presetWidth,presetHeight;if(widthBox!=null&&TryGetCropOutputSize(out presetWidth,out presetHeight)){widthBox.Text=presetWidth.ToString();heightBox.Text=presetHeight.ToString();}if(cropModeActive)InitializeCropBox();if(imageStatus!=null&&cropModeActive)imageStatus.Text="裁切框已按预设生成：可拖动框体移动，拖四角调整大小";};localImageToolsPanel.Children.Add(cropPresetBox);
+            localImageToolsPanel.Children.Add(new TextBlock{Text="填好宽高后点“生成裁切框”，拖动调整后确认裁剪，输出就会精确变成你填的尺寸；不填尺寸则按所选比例无损裁切。",Foreground=Ui.SubInk,FontSize=11,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,5,0,0)});
             var cropActions=new WrapPanel(); var crop=MakeButton("确认裁剪",new SolidColorBrush(Color.FromRgb(255,126,115)));crop.Foreground=Brushes.White;crop.Click+=delegate{ApplyCrop();}; var cancelCrop=MakeButton("退出裁切",new SolidColorBrush(Color.FromRgb(235,229,222)));cancelCrop.Click+=delegate{ExitCropMode();imageStatus.Text="已退出裁切，回到浏览模式";}; var reset=MakeButton("恢复原图",Brushes.Transparent);reset.Click+=delegate{ResetWorkingImage();};cropActions.Children.Add(crop);cropActions.Children.Add(cancelCrop);cropActions.Children.Add(reset);localImageToolsPanel.Children.Add(cropActions);
             localImageToolsPanel.Children.Add(new TextBlock { Text="自定义裁切输出尺寸",FontWeight=FontWeights.Bold,Margin=new Thickness(0,7,0,3) });
             var sizeRow=new Grid { Margin=new Thickness(0,7,0,0) }; sizeRow.ColumnDefinitions.Add(new ColumnDefinition());sizeRow.ColumnDefinitions.Add(new ColumnDefinition());sizeRow.ColumnDefinitions.Add(new ColumnDefinition { Width=GridLength.Auto });
             widthBox=new TextBox { Height=32,Padding=new Thickness(7,4,7,4),ToolTip="输出宽度 px" };heightBox=new TextBox { Height=32,Padding=new Thickness(7,4,7,4),Margin=new Thickness(5,0,0,0),ToolTip="输出高度 px" };var customCrop=MakeButton("生成裁切框",new SolidColorBrush(Color.FromRgb(235,229,222)));customCrop.Height=32;customCrop.Click+=delegate{ApplyCustomCropSize();};
             sizeRow.Children.Add(widthBox);Grid.SetColumn(heightBox,1);sizeRow.Children.Add(heightBox);Grid.SetColumn(customCrop,2);sizeRow.Children.Add(customCrop);localImageToolsPanel.Children.Add(sizeRow);
+            // ===== 长图编辑：只改宽度，高度按原图比例自动换算，导出走 PNG 无损编码 =====
+            localImageToolsPanel.Children.Add(new TextBlock{Text="长图编辑",FontWeight=FontWeights.Bold,Margin=new Thickness(0,10,0,3)});
+            longImageWidthBox=new TextBox{Height=32,Padding=new Thickness(7,4,7,4),ToolTip="输入新的宽度（px），高度会按原图比例自动换算"};
+            longImageWidthBox.TextChanged+=delegate{UpdateLongImageHeightPreview();};
+            var longWidthRow=new Grid{Margin=new Thickness(0,2,0,0)};longWidthRow.ColumnDefinitions.Add(new ColumnDefinition{Width=GridLength.Auto});longWidthRow.ColumnDefinitions.Add(new ColumnDefinition());longWidthRow.ColumnDefinitions.Add(new ColumnDefinition{Width=GridLength.Auto});
+            longWidthRow.Children.Add(new TextBlock{Text="宽度 px",FontWeight=FontWeights.SemiBold,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(2,0,6,0)});
+            longWidthRow.Children.Add(longImageWidthBox);Grid.SetColumn(longImageWidthBox,1);
+            var longApply=MakeButton("等比调整",new SolidColorBrush(Color.FromRgb(255,232,226)));longApply.Height=32;longApply.ToolTip="按新宽度整图等比缩放，高度自动保持原比例；使用最高质量插值";longApply.Click+=delegate{ApplyLongImageWidth();};
+            longWidthRow.Children.Add(longApply);Grid.SetColumn(longApply,2);localImageToolsPanel.Children.Add(longWidthRow);
+            longImageHeightText=new TextBlock{Text="先上传长图，输入新宽度后这里显示换算结果",Foreground=Ui.SubInk,FontSize=11,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(2,4,2,5)};localImageToolsPanel.Children.Add(longImageHeightText);
+            var longActions=new WrapPanel();
+            var longUpload=MakeButton("＋ 上传长图",new SolidColorBrush(Color.FromRgb(235,229,222)));longUpload.ToolTip="选择本地长图导入编辑区";longUpload.Click+=delegate{UploadImageToAiPocket();};
+            var longLossless=MakeButton("无损导出 PNG",new SolidColorBrush(Color.FromRgb(84,163,112)));longLossless.Foreground=Brushes.White;longLossless.ToolTip="按当前画布无损导出 PNG：像素完整落盘，绝无 JPEG 压损";longLossless.Click+=delegate{ExportLongImageLossless();};
+            longActions.Children.Add(longUpload);longActions.Children.Add(longLossless);localImageToolsPanel.Children.Add(longActions);
+            localImageToolsPanel.Children.Add(new TextBlock{Text="改宽必须重采样：博道咪用最高质量插值＋PNG 无损编码把损耗压到最低；宽高不变时导出为像素级零损耗。",Foreground=Ui.SubInk,FontSize=11,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,4,0,3)});
             var compressRow=new Grid { Margin=new Thickness(0,7,0,0) };compressRow.ColumnDefinitions.Add(new ColumnDefinition());compressRow.ColumnDefinitions.Add(new ColumnDefinition());compressRow.ColumnDefinitions.Add(new ColumnDefinition { Width=GridLength.Auto });
-            outputFormatBox=new ComboBox { Height=32,ItemsSource=new[]{"PNG","JPEG"},SelectedIndex=Path.GetExtension(editingImageItem==null?"":editingImageItem.Value).ToLowerInvariant()==".png"?0:1,Padding=new Thickness(7,4,7,4),ToolTip="PNG 保留透明底并优化颜色；JPEG 更适合照片，通常压得更小" };
+            outputFormatBox=new ComboBox { Height=32,ItemsSource=new[]{"PNG","JPEG"},SelectedIndex=0,Padding=new Thickness(7,4,7,4),ToolTip="默认 PNG：每个像素原样保存，裁切后不会掉清晰度；JPEG 体积小但会有压缩痕迹" };
             outputFormatBox.SelectionChanged+=delegate{ScheduleCompressionEstimate();};
             targetKbBox=new TextBox { Height=32,Padding=new Thickness(7,4,7,4),Margin=new Thickness(5,0,0,0),ToolTip="目标大小 KB" };var compress=MakeButton("匹配目标",new SolidColorBrush(Color.FromRgb(235,229,222)));compress.Height=32;compress.Click+=delegate{CompressPreview();};
             compressRow.Children.Add(outputFormatBox);Grid.SetColumn(targetKbBox,1);compressRow.Children.Add(targetKbBox);Grid.SetColumn(compress,2);compressRow.Children.Add(compress);localImageToolsPanel.Children.Add(compressRow);
@@ -930,11 +949,43 @@ namespace MomoPetApp
             if(cropPresetBox!=null)cropPresetBox.SelectedIndex=0;customCropOutputWidth=width;customCropOutputHeight=height;customCropSizeActive=true;cropModeActive=true;ClearImageTextLayer();imageCanvas.Cursor=Cursors.Cross;InitializeCropBox();imageStatus.Text="已生成 "+width+" × "+height+" 的裁切框；拖动调整后点击“确认裁剪”";
         }
 
+        bool editorImageLayoutBusy;
+
+        // 预览布局：等比缩放到画布内，但放大倍率上限锁 1.0（100%）。
+        // 这样屏幕上的每个图像像素最多对应一个屏幕像素，绝不会被放大插值糊掉；
+        // 图片比画布小时居中留白，和 PS 里“实际像素”视图看到的一致。
+        void LayoutEditorImage()
+        {
+            if(editorImage==null||imageCanvas==null||editorImageLayoutBusy)return;
+            double canvasWidth=imageCanvas.ActualWidth,canvasHeight=imageCanvas.ActualHeight;
+            if(canvasWidth<=0||canvasHeight<=0)return;
+            Rect target=RenderedImageRect();
+            double width=target.IsEmpty?canvasWidth:target.Width,height=target.IsEmpty?canvasHeight:target.Height;
+            double left=target.IsEmpty?0:target.X,top=target.IsEmpty?0:target.Y;
+            if(Math.Abs(editorImage.Width-width)<0.01&&Math.Abs(editorImage.Height-height)<0.01&&Math.Abs(Canvas.GetLeft(editorImage)-left)<0.01&&Math.Abs(Canvas.GetTop(editorImage)-top)<0.01)return;
+            editorImageLayoutBusy=true;
+            try{editorImage.Width=width;editorImage.Height=height;Canvas.SetLeft(editorImage,left);Canvas.SetTop(editorImage,top);}
+            finally{editorImageLayoutBusy=false;}
+        }
+
         Rect RenderedImageRect()
         {
             if(workingBitmap==null||imageCanvas.ActualWidth<=0||imageCanvas.ActualHeight<=0)return Rect.Empty;
-            double scale=Math.Min(imageCanvas.ActualWidth/workingBitmap.PixelWidth,imageCanvas.ActualHeight/workingBitmap.PixelHeight);double w=workingBitmap.PixelWidth*scale,h=workingBitmap.PixelHeight*scale;
-            return new Rect((imageCanvas.ActualWidth-w)/2,(imageCanvas.ActualHeight-h)/2,w,h);
+            double canvasWidth=imageCanvas.ActualWidth,canvasHeight=imageCanvas.ActualHeight;
+            double scale=Math.Min(canvasWidth/workingBitmap.PixelWidth,canvasHeight/workingBitmap.PixelHeight);
+            // 再叠加“一个图像像素最多占一个物理像素”的上限：高分屏（125%/150% 缩放）下 1 个 DIP 等于多个物理像素，
+            // 若仍按 DIP 1:1 显示就会被放大，清晰度必然下降。这里换算成物理像素后再封顶，保证预览是真 100%。
+            double deviceScale=EditorDeviceScale();
+            double pixelCap=deviceScale>0?1.0/deviceScale:1.0;
+            if(scale>pixelCap)scale=pixelCap;
+            double w=Math.Max(1.0,workingBitmap.PixelWidth*scale),h=Math.Max(1.0,workingBitmap.PixelHeight*scale);
+            return new Rect(Math.Round((canvasWidth-w)/2),Math.Round((canvasHeight-h)/2),w,h);
+        }
+
+        double EditorDeviceScale()
+        {
+            try{var source=PresentationSource.FromVisual(imageCanvas);if(source!=null&&source.CompositionTarget!=null){double value=source.CompositionTarget.TransformToDevice.M11;if(value>0)return value;}}catch{}
+            return 1.0;
         }
 
         void ApplyCrop()
@@ -945,15 +996,196 @@ namespace MomoPetApp
             int x=(int)Math.Round((visible.X-rendered.X)/rendered.Width*workingBitmap.PixelWidth);int y=(int)Math.Round((visible.Y-rendered.Y)/rendered.Height*workingBitmap.PixelHeight);
             int w=(int)Math.Round(visible.Width/rendered.Width*workingBitmap.PixelWidth);int h=(int)Math.Round(visible.Height/rendered.Height*workingBitmap.PixelHeight);
             x=Math.Max(0,Math.Min(x,workingBitmap.PixelWidth-1));y=Math.Max(0,Math.Min(y,workingBitmap.PixelHeight-1));w=Math.Max(1,Math.Min(w,workingBitmap.PixelWidth-x));h=Math.Max(1,Math.Min(h,workingBitmap.PixelHeight-y));
-            var cropped=new CroppedBitmap(workingBitmap,new Int32Rect(x,y,w,h));cropped.Freeze();BitmapSource result=cropped;int outputWidth,outputHeight;
-            if(TryGetCropOutputSize(out outputWidth,out outputHeight))result=ResizeBitmap(result,outputWidth,outputHeight);
+            BitmapSource result=CropBitmapLossless(workingBitmap,x,y,w,h);bool resampled=false;int outputWidth,outputHeight;
+            // 与 PS 一致：只要指定了输出尺寸（自定义填写的宽高，或选了带固定像素的预设），
+            // 就把裁剪结果精确重采样到该尺寸；没有指定尺寸时只丢弃框外像素，保持原分辨率、像素零损失。
+            if(TryGetCropOutputSize(out outputWidth,out outputHeight)&&(outputWidth!=result.PixelWidth||outputHeight!=result.PixelHeight)){result=ResizeBitmap(result,outputWidth,outputHeight);resampled=true;}
             workingBitmap=result;workingEncodedBytes=null;ClearCompressionCandidate();editorImage.Source=workingBitmap;widthBox.Text=workingBitmap.PixelWidth.ToString();heightBox.Text=workingBitmap.PixelHeight.ToString();ExitCropMode();ScheduleCompressionEstimate();PushImageState();
-            imageStatus.Text=String.Format("已确认裁剪：{0} × {1} px，确认覆盖前不会写入原图",workingBitmap.PixelWidth,workingBitmap.PixelHeight);
+            imageStatus.Text=String.Format("已确认裁剪：{0} × {1} px（{2}），确认覆盖前不会写入原图",workingBitmap.PixelWidth,workingBitmap.PixelHeight,resampled?"已按目标尺寸重采样":"原像素，无画质损失");
         }
 
+        // 无损裁切：直接把选区内的像素原样搬出来（CopyPixels → BitmapSource.Create）。
+        // 全程没有任何插值/重采样，输出与选区内的原始像素逐字节相同，DPI 也原样带走。
+        BitmapSource CropBitmapLossless(BitmapSource source,int x,int y,int width,int height)
+        {
+            if(source==null)return null;
+            x=Math.Max(0,Math.Min(x,source.PixelWidth-1));y=Math.Max(0,Math.Min(y,source.PixelHeight-1));
+            width=Math.Max(1,Math.Min(width,source.PixelWidth-x));height=Math.Max(1,Math.Min(height,source.PixelHeight-y));
+            BitmapSource pixels32=source.Format==PixelFormats.Bgra32?source:new FormatConvertedBitmap(source,PixelFormats.Bgra32,null,0);
+            int stride=width*4;byte[] pixels=new byte[stride*height];
+            pixels32.CopyPixels(new Int32Rect(x,y,width,height),pixels,stride,0);
+            double dpiX=source.DpiX>0?source.DpiX:96.0,dpiY=source.DpiY>0?source.DpiY:96.0;
+            BitmapSource result=BitmapSource.Create(width,height,dpiX,dpiY,PixelFormats.Bgra32,null,pixels,stride);
+            result.Freeze();return result;
+        }
+
+        // 高质量重采样：WPF 的 HighQuality(Fant) 本质是平滑滤波器，缩小后偏软，和 PS 的
+        // “两次立方（较锐利）缩小”差距明显。这里改为自行实现的 Lanczos3 分离式重采样，
+        // 缩小前先做 2 倍平均预滤波（抗锯齿、避免摩尔纹），细节保留远好于 Fant。
+        // 宽高完全没变时直接返回原图，做到像素级不动。
         BitmapSource ResizeBitmap(BitmapSource source,int width,int height)
         {
-            var scaled=new TransformedBitmap(source,new ScaleTransform((double)width/source.PixelWidth,(double)height/source.PixelHeight));scaled.Freeze();return scaled;
+            if(source==null||width<1||height<1)return source;
+            if(width==source.PixelWidth&&height==source.PixelHeight)return source;
+            double dpiX=source.DpiX>0?source.DpiX:96.0,dpiY=source.DpiY>0?source.DpiY:96.0;
+            BitmapSource source32=source.Format==PixelFormats.Pbgra32?source:new FormatConvertedBitmap(source,PixelFormats.Pbgra32,null,0);
+            int currentWidth=source32.PixelWidth,currentHeight=source32.PixelHeight;
+            int stride=currentWidth*4;byte[] pixels=new byte[stride*currentHeight];
+            source32.CopyPixels(pixels,stride,0);
+            while(currentWidth>width*2&&currentHeight>height*2&&currentWidth>1&&currentHeight>1)
+            {
+                int nextWidth,nextHeight;byte[] halved=HalvePixels(pixels,currentWidth,currentHeight,out nextWidth,out nextHeight);
+                pixels=halved;currentWidth=nextWidth;currentHeight=nextHeight;stride=currentWidth*4;
+            }
+            if(currentWidth!=width)
+            {
+                int[] starts;double[][] weights;BuildLanczosKernel(currentWidth,width,out starts,out weights);
+                pixels=ResampleHorizontal(pixels,currentWidth,currentHeight,width,starts,weights);currentWidth=width;
+            }
+            if(currentHeight!=height)
+            {
+                int[] starts;double[][] weights;BuildLanczosKernel(currentHeight,height,out starts,out weights);
+                pixels=ResampleVertical(pixels,currentWidth,currentHeight,height,starts,weights);currentHeight=height;
+            }
+            BitmapSource result=BitmapSource.Create(currentWidth,currentHeight,dpiX,dpiY,PixelFormats.Pbgra32,null,pixels,currentWidth*4);
+            result.Freeze();return result;
+        }
+
+        static double LanczosWeight(double value,double radius)
+        {
+            if(value<-radius||value>radius)return 0.0;
+            if(Math.Abs(value)<1e-7)return 1.0;
+            double scaled=Math.PI*value;
+            return radius*Math.Sin(scaled)*Math.Sin(scaled/radius)/(scaled*scaled);
+        }
+
+        static void BuildLanczosKernel(int sourceLength,int targetLength,out int[] starts,out double[][] weights)
+        {
+            starts=new int[targetLength];weights=new double[targetLength][];
+            double ratio=(double)sourceLength/targetLength;
+            double filterRadius=Math.Max(1.0,ratio)*3.0;
+            for(int i=0;i<targetLength;i++)
+            {
+                double center=(i+0.5)*ratio-0.5;
+                int left=(int)Math.Floor(center-filterRadius+0.5),right=(int)Math.Ceiling(center+filterRadius-0.5);
+                if(left<0)left=0;if(right>sourceLength-1)right=sourceLength-1;if(right<left)right=left;
+                int count=right-left+1;var values=new double[count];double sum=0;
+                for(int k=0;k<count;k++){double weight=LanczosWeight((left+k-center)/Math.Max(1.0,ratio),3.0);values[k]=weight;sum+=weight;}
+                if(Math.Abs(sum)<1e-9){Array.Clear(values,0,values.Length);values[0]=1.0;sum=1.0;}
+                for(int k=0;k<count;k++)values[k]/=sum;
+                starts[i]=left;weights[i]=values;
+            }
+        }
+
+        static byte ClampChannel(double value){if(value<=0)return 0;if(value>=255)return 255;return (byte)Math.Round(value);}
+
+        static byte[] HalvePixels(byte[] source,int width,int height,out int outWidth,out int outHeight)
+        {
+            outWidth=Math.Max(1,width/2);outHeight=Math.Max(1,height/2);
+            int sourceStride=width*4,targetStride=outWidth*4;var result=new byte[targetStride*outHeight];
+            for(int y=0;y<outHeight;y++)
+            {
+                int rowA=Math.Min(height-1,y*2)*sourceStride,rowB=Math.Min(height-1,y*2+1)*sourceStride,targetRow=y*targetStride;
+                for(int x=0;x<outWidth;x++)
+                {
+                    int colA=Math.Min(width-1,x*2)*4,colB=Math.Min(width-1,x*2+1)*4;
+                    int i0=rowA+colA,i1=rowA+colB,i2=rowB+colA,i3=rowB+colB,o=targetRow+x*4;
+                    for(int channel=0;channel<4;channel++)result[o+channel]=(byte)((source[i0+channel]+source[i1+channel]+source[i2+channel]+source[i3+channel]+2)/4);
+                }
+            }
+            return result;
+        }
+
+        static byte[] ResampleHorizontal(byte[] source,int sourceWidth,int sourceHeight,int targetWidth,int[] starts,double[][] weights)
+        {
+            int sourceStride=sourceWidth*4,targetStride=targetWidth*4;var result=new byte[targetStride*sourceHeight];
+            for(int y=0;y<sourceHeight;y++)
+            {
+                int sourceRow=y*sourceStride,targetRow=y*targetStride;
+                for(int x=0;x<targetWidth;x++)
+                {
+                    double[] values=weights[x];int start=starts[x],count=values.Length;double b=0,g=0,r=0,a=0;
+                    for(int k=0;k<count;k++)
+                    {
+                        int index=sourceRow+(start+k)*4;double weight=values[k];
+                        b+=source[index]*weight;g+=source[index+1]*weight;r+=source[index+2]*weight;a+=source[index+3]*weight;
+                    }
+                    int o=targetRow+x*4;
+                    result[o]=ClampChannel(b);result[o+1]=ClampChannel(g);result[o+2]=ClampChannel(r);result[o+3]=ClampChannel(a);
+                }
+            }
+            return result;
+        }
+
+        static byte[] ResampleVertical(byte[] source,int width,int sourceHeight,int targetHeight,int[] starts,double[][] weights)
+        {
+            int stride=width*4;var result=new byte[stride*targetHeight];
+            for(int y=0;y<targetHeight;y++)
+            {
+                double[] values=weights[y];int start=starts[y],count=values.Length,targetRow=y*stride;
+                for(int x=0;x<width;x++)
+                {
+                    int column=x*4;double b=0,g=0,r=0,a=0;
+                    for(int k=0;k<count;k++)
+                    {
+                        int index=(start+k)*stride+column;double weight=values[k];
+                        b+=source[index]*weight;g+=source[index+1]*weight;r+=source[index+2]*weight;a+=source[index+3]*weight;
+                    }
+                    int o=targetRow+column;
+                    result[o]=ClampChannel(b);result[o+1]=ClampChannel(g);result[o+2]=ClampChannel(r);result[o+3]=ClampChannel(a);
+                }
+            }
+            return result;
+        }
+
+        // ===== 长图编辑 =====
+        // 只输入新的宽度（px），高度按原图比例自动换算，整图等比缩放；导出走 PNG 无损编码。
+        void UpdateLongImageHeightPreview()
+        {
+            if(longImageHeightText==null)return;
+            if(workingBitmap==null){longImageHeightText.Text="先上传长图，输入新宽度后这里显示换算结果";return;}
+            int width;
+            if(longImageWidthBox==null||!Int32.TryParse((longImageWidthBox.Text??"").Trim(),out width)||width<1){longImageHeightText.Text=String.Format("当前 {0} × {1} px；输入 1–20000 的新宽度查看等比换算",workingBitmap.PixelWidth,workingBitmap.PixelHeight);return;}
+            if(width>20000){longImageHeightText.Text="宽度请控制在 1–20000 px";return;}
+            int height=(int)Math.Max(1,Math.Round(workingBitmap.PixelHeight*(double)width/workingBitmap.PixelWidth));
+            longImageHeightText.Text=String.Format("当前 {0} × {1} px → 等比调整后 {2} × {3} px（高度自动保持原比例）",workingBitmap.PixelWidth,workingBitmap.PixelHeight,width,height);
+        }
+
+        void ApplyLongImageWidth()
+        {
+            if(workingBitmap==null){if(imageStatus!=null)imageStatus.Text="请先上传长图";return;}
+            int width;
+            if(longImageWidthBox==null||!Int32.TryParse((longImageWidthBox.Text??"").Trim(),out width)||width<1||width>20000){if(imageStatus!=null)imageStatus.Text="请输入 1–20000 的新宽度（px）";return;}
+            try
+            {
+                int height=(int)Math.Max(1,Math.Round(workingBitmap.PixelHeight*(double)width/workingBitmap.PixelWidth));
+                int oldWidth=workingBitmap.PixelWidth,oldHeight=workingBitmap.PixelHeight;
+                if(width==oldWidth&&height==oldHeight){imageStatus.Text="宽度没有变化，图片保持原样";return;}
+                BitmapSource resized=ResizeBitmap(workingBitmap,width,height);
+                workingBitmap=resized;workingEncodedBytes=null;ClearCompressionCandidate();
+                editorImage.Source=workingBitmap;
+                widthBox.Text=workingBitmap.PixelWidth.ToString();heightBox.Text=workingBitmap.PixelHeight.ToString();
+                ExitCropMode();ScheduleCompressionEstimate();PushImageState();
+                UpdateLongImageHeightPreview();
+                imageStatus.Text=String.Format("长图已等比调整：{0} × {1} → {2} × {3} px；宽度按输入，高度保持原比例，可用“无损导出 PNG”保存",oldWidth,oldHeight,workingBitmap.PixelWidth,workingBitmap.PixelHeight);
+            }
+            catch(Exception ex){imageStatus.Text="长图调整失败："+ex.Message;}
+        }
+
+        void ExportLongImageLossless()
+        {
+            if(workingBitmap==null){if(imageStatus!=null)imageStatus.Text="画布上还没有图片";return;}
+            try
+            {
+                BitmapSource saveBitmap=layerCompositionActive?RenderPrecisionLayerComposition():workingBitmap;
+                byte[] data=EncodeBitmap(saveBitmap,"PNG",100);
+                string baseName=editingImageItem==null||String.IsNullOrWhiteSpace(editingImageItem.Name)?"长图-"+DateTime.Now.ToString("yyyyMMdd-HHmmss"):Path.GetFileNameWithoutExtension(editingImageItem.Name);
+                var dialog=new Microsoft.Win32.SaveFileDialog{Title="无损导出 PNG",Filter="PNG 图片 (*.png)|*.png",DefaultExt=".png",FileName=baseName+"-"+saveBitmap.PixelWidth+"x"+saveBitmap.PixelHeight+".png"};
+                if(dialog.ShowDialog()!=true)return;
+                File.WriteAllBytes(dialog.FileName,data);
+                imageStatus.Text=String.Format("已无损导出 PNG：{0} × {1} px · {2:0.0} KB · 每个像素完整落盘，绝无 JPEG 压损",saveBitmap.PixelWidth,saveBitmap.PixelHeight,data.Length/1024.0);
+            }
+            catch(Exception ex){imageStatus.Text="无损导出失败："+ex.Message;}
         }
 
         void ResetWorkingImage(){if(imageHistory.Count>0){RestoreOriginalImage();return;}workingBitmap=originalBitmap;workingEncodedBytes=null;ClearCompressionCandidate();ClearImageTextLayer();editorImage.Source=workingBitmap;if(workingBitmap!=null){widthBox.Text=workingBitmap.PixelWidth.ToString();heightBox.Text=workingBitmap.PixelHeight.ToString();}if(cropModeActive)InitializeCropBox();else ResetCrop();ScheduleCompressionEstimate();imageStatus.Text="已恢复到打开时的原图";}
@@ -1561,7 +1793,7 @@ namespace MomoPetApp
 
         void ConfirmImageOverwrite()
         {
-            if(workingBitmap==null){imageStatus.Text="当前没有可以保存的图片";return;}try{string format=Convert.ToString(outputFormatBox.SelectedItem)??"PNG";BitmapSource saveBitmap=layerCompositionActive?RenderPrecisionLayerComposition():workingBitmap;byte[] data=layerCompositionActive?EncodeBitmap(saveBitmap,format,92):(workingEncodedBytes??EncodeBitmap(workingBitmap,format,92));string desiredExt=format=="JPEG"?".jpg":".png";
+            if(workingBitmap==null){imageStatus.Text="当前没有可以保存的图片";return;}try{string format=Convert.ToString(outputFormatBox.SelectedItem)??"PNG";BitmapSource saveBitmap=layerCompositionActive?RenderPrecisionLayerComposition():workingBitmap;byte[] data=layerCompositionActive?EncodeBitmap(saveBitmap,format,100):(workingEncodedBytes??EncodeBitmap(workingBitmap,format,100));string desiredExt=format=="JPEG"?".jpg":".png";
                 if(editingImageItem==null){string generated=Path.Combine(stashDir,DateTime.Now.ToString("yyyyMMdd-HHmmss-")+Guid.NewGuid().ToString("N").Substring(0,6)+desiredExt);File.WriteAllBytes(generated,data);editingImageItem=new StashItem{Id=Guid.NewGuid().ToString("N"),Kind="image",Name=Path.GetFileName(generated),Value=generated,Owned=true,Created=DateTime.Now.ToString("o"),SourceApp="AI 图片"};if(!AddStashItemSmart(editingImageItem))editingImageItem=stashItems.FirstOrDefault(x=>x.ContentHash==editingImageItem.ContentHash)??editingImageItem;SaveStash();RefreshStash();originalBitmap=LoadEditorBitmap(editingImageItem.Value);workingBitmap=originalBitmap;workingEncodedBytes=null;ClearCompressionCandidate();editorImage.Source=workingBitmap;ScheduleCompressionEstimate();ResetImageHistory();imageStatus.Text="已保存到中转袋："+editingImageItem.Name;React("新图片放进中转袋啦～",true);return;}
                 string original=editingImageItem.Value,originalExt=Path.GetExtension(original).ToLowerInvariant();Directory.CreateDirectory(imageBackupDir);string backup=Path.Combine(imageBackupDir,DateTime.Now.ToString("yyyyMMdd-HHmmss-")+Guid.NewGuid().ToString("N").Substring(0,6)+"-"+Path.GetFileName(original));File.Copy(original,backup,true);string target=original;
                 if((desiredExt==".jpg"&&(originalExt!=".jpg"&&originalExt!=".jpeg"))||(desiredExt==".png"&&originalExt!=".png")){target=Path.Combine(stashDir,Path.GetFileNameWithoutExtension(original)+"-edited-"+DateTime.Now.ToString("HHmmss")+desiredExt);editingImageItem.Owned=true;}

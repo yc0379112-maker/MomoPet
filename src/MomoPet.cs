@@ -149,7 +149,11 @@ namespace MomoPetApp
             activationEvent = new EventWaitHandle(false,EventResetMode.AutoReset,"MomoPet_Activate_2026_Native",out activationEventCreated);
             // 再次双击不是静默退出，而是通知已经运行的实例恢复并显示。
             if (!first) { try{activationEvent.Set();}catch{}activationEvent.Dispose();mutex.Dispose();return; }
+            // 先恢复上次选择的界面皮肤（默认经典），再创建任何窗口。
+            Ui.LoadSavedSkin();
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            // 退出时一并收掉本地账号服务，避免残留 node.exe 进程。
+            app.Exit += delegate { MomoBackend.Stop(); };
             // AI 拆图是外部接口返回的多张大图，任何 UI 解码/绑定异常都不能直接结束桌宠进程。
             app.DispatcherUnhandledException += delegate(object sender, DispatcherUnhandledExceptionEventArgs e)
             {
@@ -168,21 +172,21 @@ namespace MomoPetApp
                 MomoLog("task", e.Exception);
                 e.SetObserved();
             };
-            PetController controller;
+            MomoClient client;
             try
             {
-                controller = new PetController(app);
-                controller.Start();
+                client = new MomoClient(app);
+                client.Start();
             }
             catch (Exception error)
             {
                 MomoLog("startup", error);
-                MessageBox.Show("MomoPet 启动时遇到一个可诊断的问题。已保留错误记录，下一次更新会自动尝试修复。\n\n" + error.Message, "MomoPet", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show("博道咪启动时遇到一个可诊断的问题。已保留错误记录，下一次更新会自动尝试修复。\n\n" + error.Message, "博道咪", MessageBoxButton.OK, MessageBoxImage.Warning);
                 try { activationEvent.Dispose(); mutex.ReleaseMutex(); mutex.Dispose(); } catch { }
                 return;
             }
             activationRegistration=ThreadPool.RegisterWaitForSingleObject(activationEvent,delegate(object state,bool timedOut){
-                try{app.Dispatcher.BeginInvoke(new Action(delegate{controller.ShowFromSecondLaunch();}));}catch{}
+                try{app.Dispatcher.BeginInvoke(new Action(delegate{client.Activate();}));}catch{}
             },null,Timeout.Infinite,false);
             app.Run();
             if(activationRegistration!=null)activationRegistration.Unregister(null);
@@ -283,6 +287,8 @@ namespace MomoPetApp
             InitializeAiSearchPaths();
             InitializeImageEditorPaths();
             InitializeCompliancePaths();
+            ApplyLauncherSkin();
+            Ui.SkinChanged += delegate { app.Dispatcher.BeginInvoke(new Action(delegate { ApplyLauncherSkin(); if (pet != null) StylePetContextMenu(pet.ContextMenu); })); };
         }
 
         public void Start()
@@ -290,6 +296,7 @@ namespace MomoPetApp
             Directory.CreateDirectory(dataDir);
             Directory.CreateDirectory(stashDir);
             LoadMomoAccount();
+            if(!IsMomoSignedIn())throw new InvalidOperationException("请先登录客户端。");
             LoadPetMovementSettings();
             LoadTasks();
             LoadStash();
@@ -322,7 +329,10 @@ namespace MomoPetApp
             ClampPetToMovementRange();
             exactLeft = pet.Left;
             pet.Show();
+            app.MainWindow=pet;
             React("单击聊聊 · 双击记事", false);
+            SchedulePetUpdateCheck();
+            EnsureDesktopShortcutSoon();
         }
 
         void LoadAssets()
@@ -482,13 +492,28 @@ namespace MomoPetApp
             var windAiSettings = new MenuItem { Header = "Wind AI 模型设置" }; windAiSettings.Click += delegate { ShowWindAiModelSettings(); };
             var marketSettings = new MenuItem { Header = "盯盘与 Wind Key 设置" }; marketSettings.Click += delegate { ToggleMarketPanel(); };
             var movementSettings = new MenuItem { Header = "活动范围与自动移动" }; movementSettings.Click += delegate { OpenMovementSettings(); };
-            var letters = new MenuItem { Header = "Momo 邮局" }; letters.Click += delegate { OpenMessengerPanel(); };
+            var letters = new MenuItem { Header = "博道咪邮局" }; letters.Click += delegate { OpenMessengerPanel(); };
             var account = new MenuItem { Header = "桌宠账号" };account.Click += delegate { OpenMomoAccountPanel(); };
+            var checkUpdate = new MenuItem { Header = "检查更新" }; checkUpdate.Click += delegate { CheckPetUpdateManually(); };
             var community = new MenuItem { Header = "AI 社区" };community.Click += delegate { OpenCommunityPanel(); };
             var topmost = new MenuItem { Header = "保持最前", IsCheckable = true, IsChecked = true };
             topmost.Click += delegate { pet.Topmost = topmost.IsChecked;if(panel!=null)panel.Topmost=topmost.IsChecked;if (stashPanel != null) stashPanel.Topmost = topmost.IsChecked;if(marketPanel!=null)marketPanel.Topmost=topmost.IsChecked;if(launcherPanel!=null)launcherPanel.Topmost=topmost.IsChecked;if(movementSettingsPanel!=null)movementSettingsPanel.Topmost=topmost.IsChecked;if(skinWardrobePanel!=null)skinWardrobePanel.Topmost=topmost.IsChecked; SetAiTopmost(topmost.IsChecked);SetCommunityTopmost(topmost.IsChecked);SetMessengerTopmost(topmost.IsChecked); };
             var exit = new MenuItem { Header = "退出博道咪" }; exit.Click += delegate { Exit(); };
-            menu.Items.Add(community);menu.Items.Add(letters);menu.Items.Add(account);menu.Items.Add(imageAiSettings);menu.Items.Add(windAiSettings);menu.Items.Add(marketSettings);menu.Items.Add(movementSettings);menu.Items.Add(new Separator());AddPetExperienceMenu(menu);AddSkinMenu(menu);menu.Items.Add(new Separator());menu.Items.Add(topmost);menu.Items.Add(new Separator());menu.Items.Add(exit);
+            // 街景常驻底座：仅街景皮肤下显示，可随时隐藏/叫回、收起/展开。
+            var stageToggle = new MenuItem { Header = "隐藏街景窗口" };
+            stageToggle.Click += delegate { var w = StreetStage.Window; if (w == null) return; if (w.IsVisible) w.HideStage(); else w.ShowStage(); };
+            var stageCompact = new MenuItem { Header = "收起街景" };
+            stageCompact.Click += delegate { var w = StreetStage.Window; if (w != null) w.ToggleStageCompact(); };
+            menu.Opened += delegate {
+                var w = StreetStage.Window;
+                Visibility stageVisibility = w == null ? Visibility.Collapsed : Visibility.Visible;
+                stageToggle.Visibility = stageVisibility; stageCompact.Visibility = stageVisibility;
+                if (w != null) {
+                    stageToggle.Header = w.IsVisible ? "隐藏街景窗口" : "显示街景窗口";
+                    stageCompact.Header = StreetStageConfig.Collapsed ? "展开街景" : "收起街景";
+                }
+            };
+            menu.Items.Add(community);menu.Items.Add(letters);menu.Items.Add(account);menu.Items.Add(imageAiSettings);menu.Items.Add(windAiSettings);menu.Items.Add(marketSettings);menu.Items.Add(movementSettings);menu.Items.Add(checkUpdate);menu.Items.Add(new Separator());AddPetExperienceMenu(menu);AddSkinMenu(menu);menu.Items.Add(Ui.CreateSkinMenuItem());menu.Items.Add(stageToggle);menu.Items.Add(stageCompact);menu.Items.Add(new Separator());menu.Items.Add(topmost);menu.Items.Add(new Separator());menu.Items.Add(exit);
             StylePetContextMenu(menu);
             pet.ContextMenu = menu;
             pet.Closed += delegate { if (!exiting) Exit(); };
@@ -508,14 +533,14 @@ namespace MomoPetApp
             menu.Effect=Ui.NewCardShadow();
 
             var itemStyle=new Style(typeof(MenuItem));
-            itemStyle.Setters.Add(new Setter(Control.ForegroundProperty,Ui.Ink));
+            itemStyle.Setters.Add(new Setter(Control.ForegroundProperty,Ui.CopyBrush(Ui.Ink)));
             itemStyle.Setters.Add(new Setter(Control.BackgroundProperty,Brushes.Transparent));
             itemStyle.Setters.Add(new Setter(Control.PaddingProperty,new Thickness(12,7,12,7)));
             itemStyle.Setters.Add(new Setter(FrameworkElement.MinHeightProperty,36.0));
             itemStyle.Setters.Add(new Setter(FrameworkElement.MarginProperty,new Thickness(0,1,0,1)));
             var hover=new Trigger{Property=MenuItem.IsHighlightedProperty,Value=true};
-            hover.Setters.Add(new Setter(Control.BackgroundProperty,Ui.AccentSoft));
-            hover.Setters.Add(new Setter(Control.ForegroundProperty,Ui.AccentDeep));
+            hover.Setters.Add(new Setter(Control.BackgroundProperty,Ui.CopyBrush(Ui.AccentSoft)));
+            hover.Setters.Add(new Setter(Control.ForegroundProperty,Ui.CopyBrush(Ui.AccentDeep)));
             itemStyle.Triggers.Add(hover);
             var disabled=new Trigger{Property=UIElement.IsEnabledProperty,Value=false};
             disabled.Setters.Add(new Setter(UIElement.OpacityProperty,0.45));
@@ -525,7 +550,7 @@ namespace MomoPetApp
             var separatorStyle=new Style(typeof(Separator));
             separatorStyle.Setters.Add(new Setter(FrameworkElement.MarginProperty,new Thickness(9,5,9,5)));
             separatorStyle.Setters.Add(new Setter(FrameworkElement.HeightProperty,1.0));
-            separatorStyle.Setters.Add(new Setter(Control.BackgroundProperty,Ui.Line));
+            separatorStyle.Setters.Add(new Setter(Control.BackgroundProperty,Ui.CopyBrush(Ui.Line)));
             menu.Resources[typeof(Separator)]=separatorStyle;
         }
 
@@ -861,7 +886,7 @@ namespace MomoPetApp
 
                 var item = new StashItem { Id=Guid.NewGuid().ToString("N"),Kind="imagePending",Name="正在获取图片…",Value=source,Created=DateTime.Now.ToString("o"),SourceApp="网页图片" };
                 stashItems.Insert(0,item);
-                var client = new System.Net.WebClient(); client.Headers[System.Net.HttpRequestHeader.UserAgent] = "MomoPet/1.0";
+                var client = new System.Net.WebClient(); client.Headers[System.Net.HttpRequestHeader.UserAgent] = "BodaoMi/1.0";
                 client.DownloadDataCompleted += delegate(object sender, System.Net.DownloadDataCompletedEventArgs e) {
                     UiPost(new Action(delegate {
                         try {
@@ -1420,7 +1445,7 @@ namespace MomoPetApp
         void ShowMarketToast(string title,string message)
         {
             SystemSounds.Asterisk.Play(); React("大盘有动静喵！",true);
-            var toast=new Window { Width=440,Height=330,WindowStyle=WindowStyle.None,AllowsTransparency=true,Background=Brushes.Transparent,ShowInTaskbar=false,Topmost=true };
+            var toast=new Window { Width=440,Height=330,WindowStyle=WindowStyle.None,AllowsTransparency=true,Background=Brushes.Transparent,ShowInTaskbar=false,Topmost=true,ShowActivated=false };
             Ui.StyleWindow(toast);
             var border=new Border { CornerRadius=new CornerRadius(14), Margin=new Thickness(4,4,10,10) }; Ui.StyleCard(border); border.Padding=new Thickness(0);
             var layout=new Grid(); layout.ColumnDefinitions.Add(new ColumnDefinition { Width=new GridLength(4) }); layout.ColumnDefinitions.Add(new ColumnDefinition());
@@ -1459,7 +1484,7 @@ namespace MomoPetApp
         {
             var ordered=OrderedMarketIndexes(latestMarket).ToList();if(ordered.Count==0)return;
             SystemSounds.Asterisk.Play();React(isClose?"收盘数据到啦！":"午盘数据到啦！",true);
-            var toast=new Window { Width=510,Height=475,WindowStyle=WindowStyle.None,AllowsTransparency=true,Background=Brushes.Transparent,ShowInTaskbar=false,Topmost=true };
+            var toast=new Window { Width=510,Height=475,WindowStyle=WindowStyle.None,AllowsTransparency=true,Background=Brushes.Transparent,ShowInTaskbar=false,Topmost=true,ShowActivated=false };
             Ui.StyleWindow(toast);
             var card=new Border { CornerRadius=new CornerRadius(16), Margin=new Thickness(4,4,10,10) };Ui.StyleCard(card);card.Padding=new Thickness(0);
             var root=new Grid();root.RowDefinitions.Add(new RowDefinition { Height=GridLength.Auto });root.RowDefinitions.Add(new RowDefinition { Height=GridLength.Auto });root.RowDefinitions.Add(new RowDefinition());root.RowDefinitions.Add(new RowDefinition { Height=GridLength.Auto });
@@ -1542,7 +1567,7 @@ namespace MomoPetApp
         {
             SystemSounds.Asterisk.Play();
             React("时间到啦！", true);
-            var toast = new Window { Width = 330, Height = 150, WindowStyle = WindowStyle.None, AllowsTransparency = true, Background = Brushes.Transparent, ShowInTaskbar = false, Topmost = true };
+            var toast = new Window { Width = 330, Height = 150, WindowStyle = WindowStyle.None, AllowsTransparency = true, Background = Brushes.Transparent, ShowInTaskbar = false, Topmost = true, ShowActivated = false };
             Ui.StyleWindow(toast);
             var border = new Border { CornerRadius = new CornerRadius(14), Margin = new Thickness(4,4,10,10) }; Ui.StyleCard(border); border.Padding = new Thickness(0);
             var layout = new Grid(); layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(4) }); layout.ColumnDefinitions.Add(new ColumnDefinition());
@@ -1847,6 +1872,22 @@ namespace MomoPetApp
             return value*value*(3-2*value);
         }
 
-        void Exit() { if (exiting) return; exiting = true; if(comfortSaveTimer!=null)comfortSaveTimer.Stop();foreach(Window savedWindow in comfortLoaded.ToList())SaveOfficeState(savedWindow); timer.Stop(); if (speechTimer != null) speechTimer.Stop(); if (idleTimer != null) idleTimer.Stop(); if (marketTimer != null) marketTimer.Stop();if(launcherClickTimer!=null)launcherClickTimer.Stop();CancelShelfPeekTimers();ShutdownPetExperience();ShutdownHealthCompanion(); if(renderAttached) { CompositionTarget.Rendering -= OnRendering; renderAttached=false; } CloseAiWindows();CloseCommunityWindows();CloseMessengerWindows();if(skinWardrobePanel!=null)skinWardrobePanel.Close();if(shelfPeekPanel!=null)shelfPeekPanel.Close();if(launcherPanel!=null)launcherPanel.Close(); if (marketPanel != null) marketPanel.Close(); if (stashPanel != null) stashPanel.Close(); if (panel != null) panel.Close(); if (pet != null) pet.Close(); app.Shutdown(); }
+        void Exit() { StopDesktopSession(true); }
+        public void StopDesktopSession(bool shutdown)
+        {
+            if(exiting)return;exiting=true;
+            if(comfortSaveTimer!=null)comfortSaveTimer.Stop();
+            foreach(Window savedWindow in comfortLoaded.ToList())SaveOfficeState(savedWindow);
+            foreach(var clock in new[]{timer,speechTimer,idleTimer,marketTimer,launcherClickTimer})if(clock!=null)clock.Stop();
+            CancelShelfPeekTimers();ShutdownPetExperience();
+            if(healthState!=null)ShutdownHealthCompanion();
+            if(renderAttached){CompositionTarget.Rendering-=OnRendering;renderAttached=false;}
+            CloseAiWindows();CloseCommunityWindows();CloseMessengerWindows();
+            // Includes detached previews and modal helpers, so sign-out leaves no old session UI.
+            foreach(Window window in app.Windows.Cast<Window>().ToList())if(!(window is ClientLoginWindow))try{window.Close();}catch{}
+            // 常驻街景底座同样是登录窗口类型，需显式结束，避免 WebView2 残留。
+            if(StreetStage.Window!=null)try{StreetStage.Window.CloseStage();}catch{}
+            if(shutdown)app.Shutdown();
+        }
     }
 }

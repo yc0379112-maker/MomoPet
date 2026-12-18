@@ -79,8 +79,8 @@ namespace MomoPetApp
 
         Brush SkinCheckerBrush()
         {
-            var group=new DrawingGroup();group.Children.Add(new GeometryDrawing(new SolidColorBrush(Color.FromRgb(249,250,252)),null,new RectangleGeometry(new Rect(0,0,20,20))));
-            var pale=new SolidColorBrush(Color.FromRgb(232,235,240));group.Children.Add(new GeometryDrawing(pale,null,new RectangleGeometry(new Rect(0,0,10,10))));group.Children.Add(new GeometryDrawing(pale,null,new RectangleGeometry(new Rect(10,10,10,10))));
+            var group=new DrawingGroup();group.Children.Add(new GeometryDrawing(new SolidColorBrush(Color.FromRgb(248,239,227)),null,new RectangleGeometry(new Rect(0,0,20,20))));
+            var pale=new SolidColorBrush(Color.FromRgb(234,221,203));group.Children.Add(new GeometryDrawing(pale,null,new RectangleGeometry(new Rect(0,0,10,10))));group.Children.Add(new GeometryDrawing(pale,null,new RectangleGeometry(new Rect(10,10,10,10))));
             return new DrawingBrush(group){TileMode=TileMode.Tile,Viewport=new Rect(0,0,20,20),ViewportUnits=BrushMappingMode.Absolute};
         }
 
@@ -128,7 +128,7 @@ namespace MomoPetApp
 
         void UpdateSkinPreview()
         {
-            foreach(var pair in skinCardBorders){bool selected=pair.Key==pendingSkinId;pair.Value.BorderBrush=selected?Ui.Accent:Ui.Line;pair.Value.Effect=selected?new DropShadowEffect{Color=Color.FromRgb(70,112,190),BlurRadius=16,ShadowDepth=0,Opacity=.18}:null;}
+            foreach(var pair in skinCardBorders){bool selected=pair.Key==pendingSkinId;pair.Value.BorderBrush=selected?Ui.Accent:Ui.Line;pair.Value.Effect=selected?new DropShadowEffect{Color=Color.FromRgb(156,100,68),BlurRadius=16,ShadowDepth=0,Opacity=.18}:null;}
             skinLargePreview.Source=SkinPreviewFrame(pendingSkinId);skinPreviewName.Text=SkinName(pendingSkinId);skinMotionPreview.Children.Clear();var motions=SkinPreviewMotions(pendingSkinId);
             for(int i=0;i<motions.Length;i++){var tile=new Border{Width=64,Height=70,Margin=new Thickness(2),CornerRadius=new CornerRadius(10),Background=SkinCheckerBrush(),BorderBrush=Ui.Line,BorderThickness=new Thickness(1),Cursor=Cursors.Hand};var grid=new Grid();grid.RowDefinitions.Add(new RowDefinition());grid.RowDefinitions.Add(new RowDefinition{Height=new GridLength(20)});grid.Children.Add(new Image{Source=motions[i],Stretch=Stretch.Uniform,MaxWidth=54,MaxHeight=43,Margin=new Thickness(4,3,4,0)});var label=new TextBlock{Text=SkinMotionLabels[i],FontSize=9.5,Foreground=Ui.SubInk,HorizontalAlignment=HorizontalAlignment.Center};Grid.SetRow(label,1);grid.Children.Add(label);tile.Child=grid;int motionIndex=i;tile.MouseLeftButtonUp+=delegate{skinLargePreview.Source=motions[motionIndex];skinPreviewStatus.Text=SkinMotionLabels[motionIndex]+" · 点击其他动作切换预览";};skinMotionPreview.Children.Add(tile);}
             skinPreviewStatus.Text=pendingSkinId=="default"?"原版完整动画 · 点击动作放大":"8 个动作 · 点击动作放大检查";

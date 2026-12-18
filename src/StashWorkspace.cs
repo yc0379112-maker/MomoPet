@@ -44,7 +44,26 @@ namespace MomoPetApp
 
         void DownloadStashImage(StashItem item)
         {
-            if(item==null||item.Kind!="image"||String.IsNullOrWhiteSpace(item.Value)||!File.Exists(item.Value)){React("图片已经不在了",false);return;}
+            if(item==null||item.Kind!="image"){React("图片已经不在了",false);return;}
+            // 编辑器里对这张图做过、但还没“保存到中转袋”的编辑（例如刚裁切完），下载时应导出画布上的最新结果，
+            // 而不是磁盘上的原始文件——否则会出现“裁切后下载又变回原尺寸”的问题。
+            if(editingImageItem==item&&workingBitmap!=null&&imageHistoryIndex>0)
+            {
+                try
+                {
+                    string format=outputFormatBox==null?"PNG":(Convert.ToString(outputFormatBox.SelectedItem)??"PNG");string extension=format=="JPEG"?".jpg":".png";
+                    BitmapSource saveBitmap=layerCompositionActive?RenderPrecisionLayerComposition():workingBitmap;
+                    byte[] data=(!layerCompositionActive&&workingEncodedBytes!=null)?workingEncodedBytes:EncodeBitmap(saveBitmap,format,100);
+                    string baseName=String.IsNullOrWhiteSpace(item.Name)?("图片-"+DateTime.Now.ToString("yyyyMMdd-HHmmss")):Path.GetFileNameWithoutExtension(item.Name);
+                    var dialog=new Microsoft.Win32.SaveFileDialog{Title="下载图片",Filter=format=="JPEG"?"JPEG 图片 (*.jpg)|*.jpg":"PNG 图片 (*.png)|*.png",DefaultExt=extension,FileName=baseName+extension};
+                    if(dialog.ShowDialog()!=true)return;
+                    File.WriteAllBytes(dialog.FileName,data);
+                    React(String.Format("图片已保存（含最新编辑 {0} × {1} px）：{2}",saveBitmap.PixelWidth,saveBitmap.PixelHeight,dialog.FileName),false);
+                }
+                catch(Exception ex){React("下载失败："+ex.Message,false);}
+                return;
+            }
+            if(String.IsNullOrWhiteSpace(item.Value)||!File.Exists(item.Value)){React("图片已经不在了",false);return;}
             try
             {
                 string ext=Path.GetExtension(item.Value);if(String.IsNullOrEmpty(ext))ext=".png";
